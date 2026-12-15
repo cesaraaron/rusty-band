@@ -1,0 +1,26 @@
+[package]
+name = "rusty-band"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+description = "rusty-band — terminal-first golden-era guitar rig and multitrack DAW"
+
+[[bin]]
+name = "rusty-band"
+path = "src/main.rs"
+
+[dependencies]
+rb-types.workspace = true
+rb-dsp.workspace = true
+rb-audio.workspace = true
+rb-daw.workspace = true
+rb-assets.workspace = true
+rb-tui.workspace = true
+anyhow.workspace = true
+atomic_float.workspace = true
+crossterm.workspace = true
+ratatui.workspace = true
+
+[dev-dependencies]
+insta.workspace = true

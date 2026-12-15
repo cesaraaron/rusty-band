@@ -1,0 +1,13 @@
+[package]
+name = "rb-assets"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+description = "UI-agnostic SVG hardware assets and rasterizer cache for rusty-band"
+
+[dependencies]
+rb-types.workspace = true
+image.workspace = true
+resvg.workspace = true
+tiny-skia.workspace = true

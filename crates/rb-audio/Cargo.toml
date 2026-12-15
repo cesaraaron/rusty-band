@@ -1,0 +1,16 @@
+[package]
+name = "rb-audio"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+description = "Realtime audio I/O, players and capture for rusty-band"
+
+[dependencies]
+rb-types.workspace = true
+rb-dsp.workspace = true
+anyhow.workspace = true
+atomic_float.workspace = true
+cpal.workspace = true
+hound.workspace = true
+rtrb.workspace = true

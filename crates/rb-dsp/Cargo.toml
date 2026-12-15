@@ -1,0 +1,12 @@
+[package]
+name = "rb-dsp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+description = "Zero-allocation DSP engine for rusty-band"
+
+[dependencies]
+rb-types.workspace = true
+anyhow.workspace = true
+hound.workspace = true

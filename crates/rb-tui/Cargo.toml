@@ -1,0 +1,16 @@
+[package]
+name = "rb-tui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+description = "Terminal UI (Rex / Kitty graphics) for rusty-band"
+
+[dependencies]
+rb-types.workspace = true
+rb-assets.workspace = true
+rb-daw.workspace = true
+crossterm.workspace = true
+image.workspace = true
+ratatui.workspace = true
+ratatui-image.workspace = true

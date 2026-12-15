@@ -1,0 +1,10 @@
+[package]
+name = "rb-types"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+description = "Frozen UI-agnostic contracts for rusty-band"
+
+[dependencies]
+serde.workspace = true
