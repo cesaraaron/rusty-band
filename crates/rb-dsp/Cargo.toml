@@ -8,5 +8,6 @@ description = "Zero-allocation DSP engine for rusty-band"
 
 [dependencies]
 rb-types.workspace = true
+atomic_float.workspace = true
 anyhow.workspace = true
 hound.workspace = true

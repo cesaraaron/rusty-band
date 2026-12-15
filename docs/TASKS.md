@@ -12,19 +12,19 @@ Update checkboxes only after the gate for that wave passes:
 
 ## Ola 1 — Fan-Out Masivo de DSP (`rb-dsp`)
 
-- [ ] S-DSP-1 `core/{biquad,tonestack,oversample}.rs`
-- [ ] S-DSP-2 `core/{limiter,mixer}.rs`
-- [ ] S-DSP-3 `core/{conv,resample}.rs`
-- [ ] S-DSP-4 `core/{tuner,metronome}.rs`
-- [ ] Amps trait + 7 amps: `plexi`, `jcm800` (marshall), `hiwatt`, `vox`, `supro`, `tweed`, `twin` (fender)
-- [ ] Cabs trait + 6 cabs: `marshall`, `wem`, `vox`, `fender`, `supro`, `tweed`
-- [ ] `cab/ir.rs` + `cab/external.rs` (lock-free external IR loading)
-- [ ] Pedal trait + 12 pedals: `noise_gate`, `wah`, `compressor`, `fuzz`, `tube_screamer`, `clean_boost`, `phaser`, `flanger`, `chorus`, `rotary`, `delay`, `reverb` (+`spring`)
-- [ ] Gate: `cargo test -p rb-dsp` green.
+- [x] S-DSP-1 `core/{biquad,tonestack,oversample}.rs`
+- [x] S-DSP-2 `core/{limiter,mixer}.rs`
+- [x] S-DSP-3 `core/{conv,resample}.rs`
+- [x] S-DSP-4 `core/{tuner,metronome}.rs`
+- [x] Amps trait + 7 amps: `plexi`, `jcm800` (marshall), `hiwatt`, `vox`, `supro`, `tweed`, `twin` (fender)
+- [x] Cabs trait + 6 cabs: `marshall`, `wem`, `vox`, `fender`, `supro`, `tweed`
+- [x] `cab/ir.rs` + `cab/external.rs` (lock-free external IR loading)
+- [x] Pedal trait + 12 pedals: `noise_gate`, `wah`, `compressor`, `fuzz`, `tube_screamer`, `clean_boost`, `phaser`, `flanger`, `chorus`, `rotary`, `delay`, `reverb` (+`spring`)
+- [x] Gate: `cargo test -p rb-dsp` green.
 
 ## Ola 2 — Cadena, Audio I/O, DAW Core y Assets
 
-- [ ] S-CHAIN `rb-dsp/src/chain.rs` dynamic ordered chain (runtime reorder, no alloc, declick)
+- [x] S-CHAIN `rb-dsp/src/chain.rs` dynamic ordered chain (runtime reorder, no alloc, declick)
 - [ ] S-AUD-1 `rb-audio`: `devices.rs` + `calibration.rs`
 - [ ] S-AUD-2 `rb-audio`: `player.rs` (lock-free `PlayerVoice`, `MAX_TRACKS = 8`)
 - [ ] S-AUD-3 `rb-audio`: `capture.rs` (dry DI capture ring + worker)

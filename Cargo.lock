@@ -1983,6 +1983,7 @@ name = "rb-dsp"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "atomic_float",
  "hound",
  "rb-types",
 ]
