@@ -25,14 +25,14 @@ Update checkboxes only after the gate for that wave passes:
 ## Ola 2 — Cadena, Audio I/O, DAW Core y Assets
 
 - [x] S-CHAIN `rb-dsp/src/chain.rs` dynamic ordered chain (runtime reorder, no alloc, declick)
-- [ ] S-AUD-1 `rb-audio`: `devices.rs` + `calibration.rs`
-- [ ] S-AUD-2 `rb-audio`: `player.rs` (lock-free `PlayerVoice`, `MAX_TRACKS = 8`)
-- [ ] S-AUD-3 `rb-audio`: `capture.rs` (dry DI capture ring + worker)
-- [ ] S-AUD-4 `rb-audio`: `callback.rs` + `engine.rs` (Program/Monitor buses, trim, limiter)
-- [ ] S-DAW-1 `rb-daw`: `session.rs` (tracks, project ticks, M/S/R, solo, generations, waveform peaks)
-- [ ] S-DAW-2 `rb-daw`: `decode.rs` + `project.rs` (WAV/MP3/FLAC decode, `.rband` save/load)
-- [ ] S-DAW-3 `rb-daw`: `export.rs` (offline bit-accurate WAV render)
-- [ ] S-DAW-4 `rb-daw`: `presets.rs` (7 golden-era presets) + `controller.rs` (`StudioController`)
+- [x] S-AUD-1 `rb-audio`: `devices.rs` + `calibration.rs`
+- [x] S-AUD-2 `rb-audio`: `player.rs` (lock-free `PlayerVoice`, `MAX_TRACKS = 8`)
+- [x] S-AUD-3 `rb-audio`: `capture.rs` (dry DI capture ring + worker)
+- [x] S-AUD-4 `rb-audio`: `callback.rs` + `engine.rs` (Program/Monitor buses, trim, limiter)
+- [x] S-DAW-1 `rb-daw`: `session.rs` (tracks, project ticks, M/S/R, solo, generations, waveform peaks)
+- [x] S-DAW-2 `rb-daw`: `decode.rs` + `project.rs` (WAV/MP3/FLAC decode, `.rband` save/load)
+- [x] S-DAW-3 `rb-daw`: `export.rs` (offline bit-accurate WAV render)
+- [x] S-DAW-4 `rb-daw`: `presets.rs` (7 golden-era presets) + `controller.rs` (`StudioController`)
 - [ ] S-SVG-1 `rb-assets`: 7 amp SVG templates
 - [ ] S-SVG-2 `rb-assets`: 6 cab SVG templates
 - [ ] S-SVG-3 `rb-assets`: 12 pedal SVG templates

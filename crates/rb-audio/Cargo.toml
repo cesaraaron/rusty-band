@@ -14,3 +14,6 @@ atomic_float.workspace = true
 cpal.workspace = true
 hound.workspace = true
 rtrb.workspace = true
+dirs.workspace = true
+serde.workspace = true
+toml.workspace = true
