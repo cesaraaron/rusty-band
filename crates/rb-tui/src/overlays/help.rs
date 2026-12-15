@@ -25,7 +25,7 @@ pub const HELP_LINES: &[(&str, &str)] = &[
     ("B", "Toggle Amp/Cab hardware focus"),
     ("← → ↑ ↓", "Select stage / knob / knob value"),
     ("+ / -", "Adjust selected control / fader / pan"),
-    ("F2", "Device setup"),
+    ("S / F2", "Audio Setup (input → channel → output)"),
     ("Y", "Cycle theme Rust / Slate"),
     ("E", "Export current session to WAV"),
     ("Ctrl+S", "Save preset as… (name prompt)"),

@@ -147,6 +147,13 @@ pub enum AppCommand {
     StopCalibration,
     AcceptCalibration,
     RefreshDevices,
+    /// Connect/reconnect the audio engine to explicit devices and channel.
+    /// The controller restarts the engine safely and persists the selection.
+    SelectAudioDevices {
+        input: String,
+        channel: usize,
+        output: String,
+    },
 
     // ── Export ─────────────────────────────────────────────────────────────
     ExportWav {

@@ -6,7 +6,7 @@ use crate::decode::decode_audio;
 use crate::export::{ExportReport, export_wav};
 use crate::presets::{Preset, load_all_presets, save_user_preset};
 use crate::project::{load_project, save_project};
-use crate::session::{Session, TrackData};
+use crate::session::{Session, TrackData, compute_peaks};
 use anyhow::{Context, Result};
 use rb_audio::calibration::{
     CAL_WINDOW_MS, CalibrationEntry, InputCalibration, InputIdentity, REFERENCE_VERSION,
@@ -16,7 +16,7 @@ use rb_audio::callback::{RigPatch, SharedLevels, SharedTransport, stage_to_u8};
 use rb_audio::capture::{
     CaptureCommand, CaptureResult, CaptureState, LivePeaks, spawn_capture_worker,
 };
-use rb_audio::devices::{DeviceInfo, list_devices};
+use rb_audio::devices::{AudioSelection, DeviceInfo, list_devices, load_selection, save_selection};
 use rb_audio::engine::{AudioEngine, EngineConfig};
 use rb_audio::player::PlayerTrack;
 use rb_dsp::cab::{ExternalIrCab, LIVE_MAX_IR_LEN, load_ir};
@@ -54,6 +54,9 @@ pub struct StudioController {
     pub capture_state: Arc<CaptureState>,
     pub tuner: Arc<Tuner>,
     pub calibration: Arc<InputCalibration>,
+    pub audio_selection: Option<AudioSelection>,
+    pub input_channel: usize,
+    pub audio_setup_required: bool,
     capture_tx: Option<Sender<CaptureCommand>>,
     capture_result_rx: Option<Receiver<CaptureResult>>,
     capture_live: Arc<Mutex<LivePeaks>>,
@@ -70,9 +73,29 @@ pub struct StudioController {
 }
 
 impl StudioController {
-    /// Try to open default audio devices; falls back to headless mode on error.
+    /// Start without grabbing the system default microphone. If a saved
+    /// selection exists in `~/.config/rusty-band/audio.toml`, connect to those
+    /// devices; otherwise stay headless and flag that Audio Setup is required.
     pub fn new() -> Self {
-        Self::with_config(EngineConfig::default(), 48_000)
+        let mut ctrl = Self::headless(48_000);
+        if let Some(selection) = load_selection() {
+            ctrl.audio_selection = Some(selection.clone());
+            ctrl.input_channel = selection.channel;
+            if let Err(e) = ctrl.connect_audio(selection) {
+                ctrl.audio_setup_required = true;
+                ctrl.status = format!("Audio setup required — press S to choose devices ({e})");
+            }
+        } else {
+            ctrl.audio_setup_required = true;
+            ctrl.status = "Audio setup required — press S to choose devices".into();
+        }
+        ctrl
+    }
+
+    /// True when no audio device is connected yet and the UI should prompt the
+    /// user to pick input/channel/output.
+    pub fn needs_audio_setup(&self) -> bool {
+        self.audio_setup_required
     }
 
     /// Construct in headless mode (no cpal streams).
@@ -98,6 +121,9 @@ impl StudioController {
             capture_state: Arc::new(CaptureState::new()),
             tuner: Arc::new(Tuner::new()),
             calibration: Arc::new(InputCalibration::new()),
+            audio_selection: None,
+            input_channel: 0,
+            audio_setup_required: false,
             capture_tx: None,
             capture_result_rx: None,
             capture_live: Arc::new(Mutex::new(LivePeaks::new(sr))),
@@ -122,7 +148,8 @@ impl StudioController {
     /// possible and falling back to headless otherwise.
     pub fn with_config(config: EngineConfig, fallback_sr: u32) -> Self {
         let mut ctrl = Self::headless(fallback_sr);
-        match AudioEngine::start(RigConfig::default(), config) {
+        ctrl.input_channel = config.input_channel;
+        match AudioEngine::start(RigConfig::default(), config.clone()) {
             Ok(mut engine) => {
                 let sr = engine.sample_rate().round().max(1.0) as u32;
                 if sr != ctrl.session.sample_rate {
@@ -140,16 +167,90 @@ impl StudioController {
                 ctrl.levels = Arc::clone(&engine.levels);
                 ctrl.engine = Some(engine);
                 ctrl.status = "Audio ready".into();
+                ctrl.audio_setup_required = false;
                 if let Some(eng) = ctrl.engine.as_mut() {
                     eng.set_rig(&ctrl.rig);
                 }
                 ctrl.sync_transport();
             }
             Err(e) => {
+                ctrl.audio_setup_required = true;
                 ctrl.status = format!("Audio unavailable — headless mode ({e})");
             }
         }
         ctrl
+    }
+
+    /// Safely drop any current engine and reconnect to the selected devices,
+    /// resampling session tracks if the new device runs at a different rate,
+    /// reinstalling the rig/tracks/transport and persisting the selection.
+    pub fn connect_audio(&mut self, selection: AudioSelection) -> Result<()> {
+        if self.recording {
+            self.stop_recording();
+        }
+        self.capture_tx = None;
+        self.capture_result_rx = None;
+        self.recording = false;
+        self.recording_target = None;
+        // Stop the previous streams/worker before opening the new devices.
+        drop(self.engine.take());
+
+        let cfg = EngineConfig {
+            input_device: Some(selection.input.clone()),
+            output_device: Some(selection.output.clone()),
+            input_channel: selection.channel,
+        };
+        let mut engine = AudioEngine::start(self.rig.clone(), cfg)?;
+        let new_sr = engine.sample_rate().round().max(1.0) as u32;
+        if new_sr != self.session.sample_rate {
+            let old_sr = self.session.sample_rate.max(1);
+            let ratio = new_sr as f32 / old_sr as f32;
+            for track in self.session.tracks_mut() {
+                if let Some(data) = &mut track.data {
+                    data.l = rb_dsp::core::resample::resample(&data.l, ratio);
+                    data.r = rb_dsp::core::resample::resample(&data.r, ratio);
+                }
+                if let Some(data) = &track.data {
+                    track.peaks = compute_peaks(data, 1024);
+                }
+            }
+            self.session.sample_rate = new_sr;
+            self.capture_live = Arc::new(Mutex::new(LivePeaks::new(new_sr)));
+        }
+        let state = Arc::clone(&engine.capture);
+        if let Some(consumer) = engine.take_capture_consumer() {
+            self.capture_tx = Some(spawn_capture_worker(consumer, state));
+        }
+        self.capture_state = Arc::clone(&engine.capture);
+        self.tuner = Arc::clone(&engine.tuner);
+        self.calibration = Arc::clone(&engine.calibration);
+        self.transport = Arc::clone(&engine.transport);
+        self.levels = Arc::clone(&engine.levels);
+        self.engine = Some(engine);
+        self.audio_selection = Some(selection.clone());
+        self.input_channel = selection.channel;
+        self.audio_setup_required = false;
+        self.devices = list_devices();
+        let save_err = save_selection(&selection).err();
+        self.status = match save_err {
+            Some(e) => format!("Audio connected (selection not saved: {e})"),
+            None => format!(
+                "Audio: {} ch {} → {}",
+                selection.input,
+                selection.channel + 1,
+                selection.output
+            ),
+        };
+        let rig = self.rig.clone();
+        if let Some(eng) = self.engine.as_mut() {
+            eng.set_rig(&rig);
+        }
+        let ids: Vec<TrackId> = self.session.tracks().iter().map(|t| t.id).collect();
+        for id in ids {
+            self.install_track_into_engine(id);
+        }
+        self.sync_transport();
+        Ok(())
     }
 
     pub fn should_quit(&self) -> bool {
@@ -816,6 +917,21 @@ impl StudioController {
                     self.devices.inputs.len(),
                     self.devices.outputs.len()
                 );
+            }
+            AppCommand::SelectAudioDevices {
+                input,
+                channel,
+                output,
+            } => {
+                let selection = AudioSelection {
+                    input,
+                    channel,
+                    output,
+                };
+                if let Err(e) = self.connect_audio(selection) {
+                    self.audio_setup_required = true;
+                    self.status = format!("Audio connect failed: {e}");
+                }
             }
             AppCommand::ExportWav { path } => match self.export_file(&path) {
                 Ok(rep) => {

@@ -13,7 +13,9 @@ pub use callback::{RigPatch, SharedLevels, SharedTransport};
 pub use capture::{
     CaptureCommand, CaptureResult, CaptureState, LivePeaks, capture_ring, spawn_capture_worker,
 };
-pub use devices::{DeviceInfo, InputInfo, list_devices};
+pub use devices::{
+    AudioSelection, DeviceInfo, InputInfo, list_devices, load_selection, save_selection,
+};
 pub use engine::{AudioEngine, EngineConfig, rig_patches};
 pub use player::{Frame, InstallError, MAX_TRACKS, PlayerTrack, PlayerVoice, TrackSlot, Transport};
 

@@ -421,8 +421,6 @@ fn render_pedal_rail(
     }
     let rail_y = area.y + 1;
     let rail_h = area.height.saturating_sub(1);
-    let n = PedalId::ALL.len() as u16;
-    let tile_w = (area.width / n).max(6);
     let params_line_y = area.bottom().saturating_sub(1);
     let show_params = rail_h >= 6;
     let tile_h = if show_params {
@@ -430,8 +428,58 @@ fn render_pedal_rail(
     } else {
         rail_h
     };
+
+    // Board view: show only ACTIVE pedals (not bypassed), capped at 5-6
+    // readable stompboxes plus a dedicated [+ ADD] tile, instead of 12 tiny
+    // illegible tiles with 10 bypassed boxes.
+    let active_pedals: Vec<(PedalId, &rb_types::ChainSlot)> = snap
+        .rig
+        .chain
+        .slots
+        .iter()
+        .filter_map(|slot| match slot.stage {
+            StageId::Pedal(id) if !slot.bypassed => Some((id, slot)),
+            _ => None,
+        })
+        .collect();
+    let total_active = active_pedals.len();
+    let max_visible = if area.width >= 140 {
+        6
+    } else if area.width >= 100 {
+        5
+    } else {
+        4
+    };
+    let visible_count = total_active.min(max_visible);
+    let mut start = 0usize;
+    if let StageId::Pedal(sel) = selected_stage
+        && let Some(pos) = active_pedals.iter().position(|(id, _)| *id == sel)
+        && visible_count > 0
+        && pos >= visible_count
+    {
+        start = (pos + 1 - visible_count).min(total_active - visible_count);
+    }
+    let visible = &active_pedals[start..(start + visible_count).min(total_active)];
+    let hidden = total_active.saturating_sub(visible.len());
+    let tiles = visible.len() + 1; // + ADD button
+
+    // Refresh the header suffix with active count when there are no active pedals.
+    if total_active == 0 {
+        let msg = "  no active pedals — press A to add";
+        let mx = area.x + 1 + 11;
+        if mx + 2 < area.right() {
+            frame.buffer_mut().set_string(
+                mx,
+                area.y,
+                truncate(msg, area.right().saturating_sub(mx + 1) as usize),
+                Style::default().fg(theme.dim).bg(theme.surface),
+            );
+        }
+    }
+
+    let tile_w = (area.width / tiles as u16).clamp(6, 24);
     let mut x = area.x;
-    for id in PedalId::ALL {
+    for (id, slot) in visible.iter().copied() {
         if x + 4 > area.right() {
             break;
         }
@@ -443,8 +491,7 @@ fn render_pedal_rail(
             height: tile_h,
         };
         let stage = StageId::Pedal(id);
-        let slot = snap.rig.chain.slot(stage);
-        let active = slot.is_some_and(|s| !s.bypassed);
+        let active = !slot.bypassed;
         let selected = selected_stage == stage;
         if let Some(g) = graphics.as_deref_mut() {
             draw_pedal_tile_frame(frame.buffer_mut(), rect, selected, theme);
@@ -454,14 +501,32 @@ fn render_pedal_rail(
                 width: rect.width.saturating_sub(2),
                 height: rect.height.saturating_sub(2),
             };
-            let params = slot
-                .map(|s| s.params)
-                .unwrap_or_else(|| id.default_params());
-            g.render_pedal_image(frame, inner, id, active, &params, selected);
+            g.render_pedal_image(frame, inner, id, active, &slot.params, selected);
         } else {
-            draw_pedal_tile(frame.buffer_mut(), rect, id, active, selected, slot, theme);
+            draw_pedal_tile(
+                frame.buffer_mut(),
+                rect,
+                id,
+                active,
+                selected,
+                Some(slot),
+                theme,
+            );
         }
         x = x.saturating_add(tile_w);
+    }
+    // [+ ADD] tile is always last, never an image widget.
+    if x + 4 <= area.right() {
+        let w = tile_w.min(area.right().saturating_sub(x));
+        if w >= 4 && tile_h >= 2 {
+            let rect = Rect {
+                x,
+                y: rail_y,
+                width: w,
+                height: tile_h,
+            };
+            draw_add_tile(frame.buffer_mut(), rect, hidden, theme);
+        }
     }
     if show_params
         && let StageId::Pedal(id) = selected_stage
@@ -488,6 +553,77 @@ fn render_pedal_rail(
         );
     }
     let _ = RigConfig::default;
+}
+
+fn draw_add_tile(buf: &mut ratatui::buffer::Buffer, area: Rect, hidden: usize, theme: &Theme) {
+    if area.width < 4 || area.height < 2 {
+        return;
+    }
+    let bg = theme.surface2;
+    for y in area.top()..area.bottom() {
+        for x in area.left()..area.right() {
+            if let Some(c) = buf.cell_mut((x, y)) {
+                c.set_style(Style::default().bg(bg));
+            }
+        }
+    }
+    let border = Style::default().fg(theme.accent).bg(bg);
+    for x in area.left()..area.right() {
+        if let Some(c) = buf.cell_mut((x, area.top())) {
+            c.set_symbol("─").set_style(border);
+        }
+        if let Some(c) = buf.cell_mut((x, area.bottom() - 1)) {
+            c.set_symbol("─").set_style(border);
+        }
+    }
+    for y in area.top()..area.bottom() {
+        if let Some(c) = buf.cell_mut((area.left(), y)) {
+            c.set_symbol("│").set_style(border);
+        }
+        if let Some(c) = buf.cell_mut((area.right() - 1, y)) {
+            c.set_symbol("│").set_style(border);
+        }
+    }
+    if let Some(c) = buf.cell_mut((area.left(), area.top())) {
+        c.set_symbol("┌").set_style(border);
+    }
+    if let Some(c) = buf.cell_mut((area.right() - 1, area.top())) {
+        c.set_symbol("┐").set_style(border);
+    }
+    if let Some(c) = buf.cell_mut((area.left(), area.bottom() - 1)) {
+        c.set_symbol("└").set_style(border);
+    }
+    if let Some(c) = buf.cell_mut((area.right() - 1, area.bottom() - 1)) {
+        c.set_symbol("┘").set_style(border);
+    }
+    let label = if hidden > 0 {
+        format!("+ ADD (+{hidden})")
+    } else {
+        "+ ADD".to_owned()
+    };
+    let inner_w = area.width.saturating_sub(2) as usize;
+    let shown = truncate(&label, inner_w);
+    let lx = area.x + 1 + (inner_w.saturating_sub(shown.chars().count())) as u16 / 2;
+    let ly = area.y + area.height / 2;
+    buf.set_string(
+        lx.min(area.right().saturating_sub(2)),
+        ly,
+        shown,
+        Style::default()
+            .fg(theme.accent)
+            .bg(bg)
+            .add_modifier(Modifier::BOLD),
+    );
+    if area.height >= 4 {
+        let hint = "[A]";
+        let hx = area.x + 1 + inner_w.saturating_sub(3) as u16 / 2;
+        buf.set_string(
+            hx.min(area.right().saturating_sub(2)),
+            area.bottom().saturating_sub(2),
+            truncate(hint, inner_w),
+            Style::default().fg(theme.dim).bg(bg),
+        );
+    }
 }
 
 fn draw_pedal_tile_frame(

@@ -83,7 +83,7 @@ get a clean Unicode/ASCII hardware fallback with identical layout and informatio
 | `P` | Preset browser: 7 factory presets, `↑/↓` select, `Enter` load, `s` save |
 | `T` | Tuner: chromatic note, cents needle, spectrum bars (from dry input) |
 | `C` | Input Calibration: pickup class, trim dB, live peak, start/stop measure |
-| `F2` | Device Setup: input/output device, channel, sample rate, buffer |
+| `S` / `F2` | Audio Setup: input device → input channel → output device (`Enter` connects & saves to `audio.toml`) |
 | `A` | Add / toggle pedal on the board |
 | `K` or `?` | Help: full keymap |
 | `Esc` | Close overlay |

@@ -3,7 +3,7 @@ source: apps/rusty-band/tests/snapshots.rs
 expression: "render(&mut app, &snap, &devices)"
 ---
  rusty-band  ✦ AC/DC Back in B…  ⏸ PAUSE ○ REC ↻ LOOP  00:01.000  ♩ 120 BPM ▷ METRO   1 Studio   2 Rig Focus   3 Mixer  
- IN ░░░░░░ -120.0dB  OUT ░░░░░░ -120.0dB  LIM   0.0dB ○                                                                 
+ IN ░░░░░░ -120.0dB  OUT ░░░░░░ -120.0dB  LIM   0.0dB ○  [S] Audio                                                      
  TIMELINE             ┤120                    ▼                        ┤                                               ┤
  [DI] Guitar DI       ▂▂ ▂       ▂▂▂▂         │                                                                         
   M   S   R   +0.0dB  ▃▃▂▂▂▂▂▂▂▁▁▃▃▂▂▂▂▂▂     │                                                                         
@@ -29,12 +29,12 @@ expression: "render(&mut app, &snap, &devices)"
                       │                                                                          │                      
   Marshall Plexi / Mar│                                                                          │2 Rig Focus · 3 Mixer 
  STOMPBOXES   selected│                                                                          │                      
-┌────────┐┌────────┐┌─│                                                                          │─┐┌────────┐┌────────┐
-│●GATE   ││○WAH    ││○│                                                                          │ ││○DELAY  ││○REVERB │
-│ 0.1 0.4││ 0.4 0.6││ │                                                                          │3││ 0.3 0.4││ 0.6 0.4│
-│        ││        ││ └──────────────────────────────────────────────────────────────────────────┘ ││        ││        │
-│        ││        ││        ││        ││        ││        ││        ││        ││        ││        ││        ││        │
-│        ││        ││        ││        ││        ││        ││        ││        ││        ││        ││        ││        │
-└────────┘└────────┘└────────┘└────────┘└────────┘└────────┘└────────┘└────────┘└────────┘└────────┘└────────┘└────────┘
+┌─────────────────────│                                                                          │                      
+│●GATE                │                                                                          │                      
+│ 0.1 0.4             │                                                                          │                      
+│                     └──────────────────────────────────────────────────────────────────────────┘                      
+│                      ││                      ││                      │                                                
+│                      ││                      ││         [A]          │                                                
+└──────────────────────┘└──────────────────────┘└──────────────────────┘                                                
  TS808          DRIVE:0.12  TONE:0.58  LEVEL:0.55                                                                       
- Space play · R rec · I import · P presets · A pedals · T tuner · C cal · K help · F2 dev · Q quit   │ Ready
+ Space play · R rec · I import · P presets · A pedals · T tuner · C cal · S audio · K help · Q quit   │ Ready

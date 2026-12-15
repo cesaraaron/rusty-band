@@ -63,6 +63,23 @@ mod controller_tests {
     }
 
     #[test]
+    fn select_audio_devices_with_missing_device_fails_safely() {
+        let mut c = StudioController::headless(48_000);
+        c.handle(AppCommand::SelectAudioDevices {
+            input: "__missing_input_device__".into(),
+            channel: 0,
+            output: "__missing_output_device__".into(),
+        });
+        assert!(c.engine.is_none());
+        assert!(c.needs_audio_setup());
+        assert!(
+            c.status.contains("Audio connect failed"),
+            "status: {}",
+            c.status
+        );
+    }
+
+    #[test]
     fn preset_load_updates_rig_and_name() {
         let mut c = StudioController::headless(48_000);
         assert_eq!(c.presets.len().min(7), 7);

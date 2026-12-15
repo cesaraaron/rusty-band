@@ -1,7 +1,9 @@
 //! Audio device enumeration, low-latency config negotiation and selection probe.
 
-use anyhow::{Result, anyhow};
+use anyhow::{Context, Result, anyhow};
 use cpal::traits::{DeviceTrait, HostTrait};
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InputInfo {
@@ -13,6 +15,54 @@ pub struct InputInfo {
 pub struct DeviceInfo {
     pub inputs: Vec<InputInfo>,
     pub outputs: Vec<String>,
+}
+
+/// Persisted audio device selection (`~/.config/rusty-band/audio.toml`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AudioSelection {
+    pub input: String,
+    #[serde(default)]
+    pub channel: usize,
+    pub output: String,
+}
+
+/// Path of the saved audio selection.
+pub fn selection_path() -> Option<PathBuf> {
+    dirs::home_dir().map(|h| h.join(".config/rusty-band/audio.toml"))
+}
+
+/// Load the saved selection at an explicit path (test seam).
+pub fn load_selection_at(path: &Path) -> Option<AudioSelection> {
+    let text = std::fs::read_to_string(path).ok()?;
+    tomllib(&text).ok()
+}
+
+fn tomllib(text: &str) -> std::result::Result<AudioSelection, toml::de::Error> {
+    toml::from_str(text)
+}
+
+/// Save the selection at an explicit path atomically (test seam).
+pub fn save_selection_at(path: &Path, selection: &AudioSelection) -> Result<()> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)
+            .with_context(|| format!("creating config dir {}", parent.display()))?;
+    }
+    let text = toml::to_string_pretty(selection).context("serializing audio selection")?;
+    let tmp = path.with_extension("toml.tmp");
+    std::fs::write(&tmp, text).with_context(|| format!("writing {}", tmp.display()))?;
+    std::fs::rename(&tmp, path).with_context(|| format!("committing {}", path.display()))?;
+    Ok(())
+}
+
+/// Load the saved audio selection from `~/.config/rusty-band/audio.toml`.
+pub fn load_selection() -> Option<AudioSelection> {
+    selection_path().and_then(|p| load_selection_at(&p))
+}
+
+/// Persist the audio selection to `~/.config/rusty-band/audio.toml`.
+pub fn save_selection(selection: &AudioSelection) -> Result<()> {
+    let path = selection_path().context("cannot determine home directory")?;
+    save_selection_at(&path, selection)
 }
 
 /// Human-readable description for a cpal device (0.18 API).
@@ -211,5 +261,39 @@ mod tests {
         assert_eq!(c2.channels, 2);
         assert_eq!(c2.sample_rate, 48_000);
         assert!(matches!(c2.buffer_size, cpal::BufferSize::Fixed(64)));
+    }
+}
+
+#[cfg(test)]
+mod selection_tests {
+    use super::*;
+
+    #[test]
+    fn audio_selection_roundtrips_atomically() {
+        let dir = std::env::temp_dir().join(format!("rb-audio-sel-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join("audio.toml");
+        let sel = AudioSelection {
+            input: "Scarlett 2i2".into(),
+            channel: 1,
+            output: "MacBook Speakers".into(),
+        };
+        save_selection_at(&path, &sel).unwrap();
+        assert_eq!(load_selection_at(&path), Some(sel));
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(text.contains("Scarlett 2i2"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn missing_or_malformed_selection_is_none() {
+        let dir = std::env::temp_dir().join(format!("rb-audio-sel-bad-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("audio.toml");
+        assert_eq!(load_selection_at(&path), None);
+        std::fs::write(&path, "not = [valid").unwrap();
+        assert_eq!(load_selection_at(&path), None);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

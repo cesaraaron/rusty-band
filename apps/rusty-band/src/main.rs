@@ -22,8 +22,9 @@ struct TerminalGuard {
 }
 
 impl TerminalGuard {
-    fn enter() -> Result<Self> {
-        enable_raw_mode()?;
+    /// Enter the alternate screen. Raw mode must already be enabled by the
+    /// caller (the graphics capability query runs in raw mode before this).
+    fn enter_screen() -> Result<Self> {
         let mut stdout = io::stdout();
         execute!(stdout, EnterAlternateScreen)?;
         let backend = CrosstermBackend::new(stdout);
@@ -59,7 +60,7 @@ KEY BINDINGS (press K in the app for the full list):
     1/2/3 Studio · Rig Focus · Mixer      Space play/pause
     R record dry DI take                  I import backing (WAV/MP3/FLAC)
     L loop toggle                         P preset browser
-    T tuner · C calibration · A pedals    K help · F2 device setup
+    T tuner · C calibration · A pedals    K help · S / F2 Audio Setup
     B toggle Amp/Cab focus                [ ] move selected pedal in chain
     D toggle bypass                       +/- adjust selected control
     Y cycle theme (Rust/Slate)            Q / Ctrl+C quit
@@ -155,29 +156,54 @@ fn main() -> Result<()> {
                 }
                 Ok(())
             } else {
-                run_tui(controller, no_graphics)
+                run_tui(controller, no_graphics, !headless)
             }
         }
     }
 }
 
-fn run_tui(mut controller: StudioController, no_graphics: bool) -> Result<()> {
-    // Query terminal graphics capabilities *before* entering the alternate
-    // screen: Picker::from_query_stdio writes DA1/Kitty queries and reads stdin
-    // responses; doing it on the normal screen avoids interference with the
-    // alternate-screen setup and works reliably in Rex/Kitty.
-    let graphics = if no_graphics {
-        None
-    } else {
-        HardwareGraphics::try_new()
+fn drain_input_events() {
+    // Discard any stale key/terminal-query events before entering the loop.
+    while matches!(event::poll(Duration::from_millis(0)), Ok(true)) {
+        let _ = event::read();
+    }
+}
+
+fn run_tui(mut controller: StudioController, no_graphics: bool, auto_setup: bool) -> Result<()> {
+    // Raw mode first: Picker::from_query_stdio() writes DA1/Kitty queries and
+    // reads responses from stdin; in cooked/canonical mode those responses can
+    // be echoed as garbage or time out. Query after raw mode, before entering
+    // the alternate screen, then drain stdin again before the event loop.
+    enable_raw_mode()?;
+    let setup = (|| -> Result<(TerminalGuard, Option<HardwareGraphics>)> {
+        drain_input_events();
+        let graphics = if no_graphics {
+            None
+        } else {
+            HardwareGraphics::try_new()
+        };
+        drain_input_events();
+        let guard = TerminalGuard::enter_screen()?;
+        Ok((guard, graphics))
+    })();
+    let (mut guard, graphics) = match setup {
+        Ok(v) => v,
+        Err(e) => {
+            let _ = disable_raw_mode();
+            return Err(e);
+        }
     };
-    let mut guard = TerminalGuard::enter()?;
     let mut app = App::new();
-    controller.status = match &graphics {
+    let gfx_status = match &graphics {
         Some(g) => format!("Graphics: {}", g.protocol_name()),
         None => "Graphics: ASCII fallback".into(),
     };
+    controller.status = gfx_status.clone();
     app.graphics = graphics;
+    if auto_setup && controller.needs_audio_setup() {
+        app.open_device_setup(&mut controller);
+        controller.status = format!("{gfx_status} · Audio setup: choose devices, Enter to connect");
+    }
     let tick = Duration::from_millis(33);
     loop {
         // Advance background polls (imports, capture, calibration) before draw.

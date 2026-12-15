@@ -166,6 +166,10 @@ fn build_meters_line<'a>(snap: &'a EngineSnapshot, theme: &Theme, compact: bool)
         format!("{gr:>5.1}dB {}", if gr < -0.05 { "●" } else { "○" }),
         lim_style,
     ));
+    spans.push(Span::styled(
+        "  [S] Audio",
+        Style::default().fg(theme.accent),
+    ));
     if !compact {
         spans.push(Span::styled(
             format!("  {}Hz  {} ", snap.sample_rate, snap.input_device),

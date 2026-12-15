@@ -3,7 +3,7 @@ source: apps/rusty-band/tests/snapshots.rs
 expression: rendered
 ---
  rusty-band  ✦ AC/DC Back in B…  ⏸ PAUSE ○ REC ↻ LOOP  00:01.000  ♩ 120 BPM ▷ METRO   1 Studio   2 Rig Focus   3 Mixer  
- IN ░░░░░░ -120.0dB  OUT ░░░░░░ -120.0dB  LIM   0.0dB ○                                                                 
+ IN ░░░░░░ -120.0dB  OUT ░░░░░░ -120.0dB  LIM   0.0dB ○  [S] Audio                                                      
  RIG FOCUS — SIGNAL FLOW                          [ ] move pedal  D bypass  ←/→ stage  B Amp/Cab  +/- adjust  Esc close 
   GUITAR IN ▸ Pre(6) ▸ AMP→CAB ▸ Post(6) ▸ OUT                                                                          
   ● GATE          ○ WAH           ○ COMP          ○ FUZZ          ● TS808         ○ BOOST        ▸AMP                   
@@ -37,4 +37,4 @@ expression: rendered
   PLEXI VOL II  [███████████░░░░░]  66%   ←/→ knob   +/- value                                                          
   VOL II: 66  VOL I:  0  BASS: 38  MID: 64  TREBLE: 60  PRESENCE: 52                                                    
                                                                                                                         
- [ ] reorder · D bypass · ←/→ stage · ↑/↓ param · +/- value · B focus · P presets · K help · Q quit   │ Ready
+ [ ] reorder · D bypass · ←/→ stage · ↑/↓ param · +/- value · B focus · S audio · K help · Q quit   │ Ready

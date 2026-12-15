@@ -42,8 +42,9 @@ in UI-agnostic crates so a future GPUI or Tauri frontend can drive the exact sam
 ## Quick start
 
 ```bash
-cargo run --release -p rusty-band            # open the TUI (tries default audio devices)
+cargo run --release -p rusty-band            # open the TUI (uses saved audio.toml, or opens Audio Setup)
 cargo run --release -p rusty-band -- --headless   # UI without audio devices
+cargo run --release -p rusty-band -- --headless --no-graphics   # guaranteed ASCII fallback
 cargo run --release -p rusty-band -- --help
 cargo test --workspace                       # all unit + snapshot tests
 ```
@@ -56,6 +57,14 @@ CLI options:
 | `--no-graphics` | Force the ASCII hardware fallback even in a Kitty-capable terminal |
 | `--project <PATH>` | Load a portable `.rband` project at startup |
 | `--export <PATH>` | Render the current session to a stereo 32-bit float WAV and exit |
+
+### Audio Setup (first launch)
+
+On first launch (no `~/.config/rusty-band/audio.toml`) rusty-band does **not** open the system
+default microphone. It starts headless and automatically opens the **Audio Setup** overlay
+(`S` or `F2`): pick Input Device → Input Channel → Output Device with `↑/↓` and `←/→`, then press
+`Enter` to safely restart the audio engine with those devices and persist them to
+`~/.config/rusty-band/audio.toml`. `r` refreshes the device list; `Esc` cancels.
 
 ### Rex / Kitty graphics
 
@@ -88,7 +97,7 @@ Unicode hardware drawing with knobs, jewel light, speaker cones and a dynamic `S
 | `C` | Input calibration overlay |
 | `P` | Preset browser (`Enter` load, `s` save current as user preset) |
 | `K` / `?` | Help overlay |
-| `F2` | Device setup overlay |
+| `S` / `F2` | Audio Setup overlay (input → channel → output; Enter connects & saves) |
 | `Y` | Cycle Rust / Slate theme |
 | `E` | Export session mix to WAV (path prompt) |
 | `Ctrl+S` | Save current rig as user preset (name prompt) |

@@ -4,6 +4,7 @@
 //! to `rb_daw::StudioController`; rendering consumes the immutable
 //! [`EngineSnapshot`].
 
+use crate::overlays::device::DeviceView;
 use crate::overlays::prompt::PromptKind;
 use crate::theme::{Theme, ThemeKind};
 use crate::views::mixer::{self, MixerField};
@@ -42,7 +43,7 @@ pub struct App {
     pub selected_cab_field: usize,
     pub selected_param: usize,
     pub preset_cursor: usize,
-    pub device_cursor: usize,
+    pub device_view: DeviceView,
     pub pedal_cursor: usize,
     pub help_scroll: usize,
     pub mixer_field: MixerField,
@@ -69,7 +70,7 @@ impl App {
             selected_cab_field: 0,
             selected_param: 0,
             preset_cursor: 0,
-            device_cursor: 0,
+            device_view: DeviceView::default(),
             pedal_cursor: 0,
             help_scroll: 0,
             mixer_field: MixerField::Fader,
@@ -112,7 +113,14 @@ impl App {
         let hardware_focus = self.hardware_focus;
         let selected_knob = self.selected_knob;
         let selected_cab_field = self.selected_cab_field;
-        let graphics = self.graphics.as_mut();
+        // Never draw Kitty/Sixel images underneath a modal overlay; the modal
+        // owns the screen and the base view falls back to plain cells so text
+        // cannot overlap terminal graphics.
+        let graphics = if self.overlay.is_some() {
+            None
+        } else {
+            self.graphics.as_mut()
+        };
         match view {
             ViewId::Studio => studio::render(
                 frame,
@@ -174,7 +182,7 @@ impl App {
                     area,
                     snap,
                     &theme,
-                    self.device_cursor,
+                    &self.device_view,
                     devices,
                 ),
                 Overlay::AddPedal => {
@@ -206,7 +214,7 @@ impl App {
             return;
         }
         if key.code == KeyCode::F(2) {
-            self.overlay = Some(Overlay::DeviceSetup);
+            self.open_device_setup(ctrl);
             return;
         }
         if self.overlay.is_some() {
@@ -214,6 +222,48 @@ impl App {
             return;
         }
         self.handle_global_key(key, ctrl);
+    }
+
+    /// Open Audio Setup initialized from the current/saved selection.
+    pub fn open_device_setup(&mut self, ctrl: &mut StudioController) {
+        let snap = ctrl.snapshot();
+        let devices = ctrl.devices.clone();
+        let sel = ctrl.audio_selection.clone();
+        let input_idx = sel
+            .as_ref()
+            .and_then(|s| devices.inputs.iter().position(|i| i.name == s.input))
+            .or_else(|| {
+                devices
+                    .inputs
+                    .iter()
+                    .position(|i| i.name == snap.input_device)
+            })
+            .unwrap_or(0);
+        let output_idx = sel
+            .as_ref()
+            .and_then(|s| devices.outputs.iter().position(|n| *n == s.output))
+            .or_else(|| {
+                devices
+                    .outputs
+                    .iter()
+                    .position(|n| *n == snap.output_device)
+            })
+            .unwrap_or(0);
+        let channel = sel.map(|s| s.channel).unwrap_or(ctrl.input_channel);
+        let cursor = if devices.inputs.is_empty() {
+            0
+        } else {
+            input_idx
+        };
+        let mut view = DeviceView {
+            cursor,
+            input_idx,
+            output_idx,
+            channel,
+        };
+        view.clamp(&devices);
+        self.device_view = view;
+        self.overlay = Some(Overlay::DeviceSetup);
     }
 
     fn handle_global_key(&mut self, key: KeyEvent, ctrl: &mut StudioController) {
@@ -276,6 +326,7 @@ impl App {
                     });
                 }
             }
+            KeyCode::Char('S') => self.open_device_setup(ctrl),
             KeyCode::Char('[') => {
                 ctrl.handle(AppCommand::MoveStage {
                     stage: self.selected_stage,
@@ -605,13 +656,74 @@ impl App {
                 KeyCode::Enter => ctrl.handle(AppCommand::AcceptCalibration),
                 _ => {}
             },
-            Overlay::DeviceSetup => match key.code {
-                KeyCode::Esc | KeyCode::F(2) => self.overlay = None,
-                KeyCode::Char('r') => ctrl.handle(AppCommand::RefreshDevices),
-                KeyCode::Up => self.device_cursor = self.device_cursor.saturating_sub(1),
-                KeyCode::Down => self.device_cursor = self.device_cursor.saturating_add(1),
-                _ => {}
-            },
+            Overlay::DeviceSetup => {
+                let devices = ctrl.devices.clone();
+                let mut view = self.device_view;
+                match key.code {
+                    KeyCode::Esc | KeyCode::F(2) | KeyCode::Char('S') => {
+                        self.overlay = None;
+                        return;
+                    }
+                    KeyCode::Char('r') => {
+                        ctrl.handle(AppCommand::RefreshDevices);
+                        self.open_device_setup(ctrl);
+                        return;
+                    }
+                    KeyCode::Up => {
+                        view.cursor = view.cursor.saturating_sub(1);
+                        view.sync_from_cursor(&devices);
+                    }
+                    KeyCode::Down => {
+                        let total = view.total_rows(&devices);
+                        if view.cursor + 1 < total {
+                            view.cursor += 1;
+                        }
+                        view.sync_from_cursor(&devices);
+                    }
+                    KeyCode::Left => {
+                        if view.cursor == view.channel_row(&devices) {
+                            view.channel = view.channel.saturating_sub(1);
+                        }
+                    }
+                    KeyCode::Right => {
+                        if view.cursor == view.channel_row(&devices) {
+                            let max_ch = devices
+                                .inputs
+                                .get(view.input_idx)
+                                .map(|i| i.channels.max(1))
+                                .unwrap_or(1);
+                            if view.channel + 1 < max_ch {
+                                view.channel += 1;
+                            }
+                        }
+                    }
+                    KeyCode::Enter => {
+                        if let (Some(inp), Some(out)) = (
+                            devices.inputs.get(view.input_idx),
+                            devices.outputs.get(view.output_idx),
+                        ) {
+                            let max_ch = inp.channels.max(1);
+                            let channel = view.channel.min(max_ch - 1);
+                            ctrl.handle(AppCommand::SelectAudioDevices {
+                                input: inp.name.clone(),
+                                channel,
+                                output: out.clone(),
+                            });
+                            if ctrl.needs_audio_setup() {
+                                // Keep the overlay open so the error message is
+                                // visible and the user can pick another device.
+                                self.device_view = view;
+                            } else {
+                                self.overlay = None;
+                            }
+                            return;
+                        }
+                    }
+                    _ => {}
+                }
+                view.clamp(&devices);
+                self.device_view = view;
+            }
             Overlay::AddPedal => match key.code {
                 KeyCode::Esc | KeyCode::Char('a') => self.overlay = None,
                 KeyCode::Up => {
@@ -676,13 +788,13 @@ impl App {
 fn footer_text(view: ViewId, status: &str) -> String {
     let keys = match view {
         ViewId::Studio => {
-            "Space play · R rec · I import · P presets · A pedals · T tuner · C cal · K help · F2 dev · Q quit"
+            "Space play · R rec · I import · P presets · A pedals · T tuner · C cal · S audio · K help · Q quit"
         }
         ViewId::RigFocus => {
-            "[ ] reorder · D bypass · ←/→ stage · ↑/↓ param · +/- value · B focus · P presets · K help · Q quit"
+            "[ ] reorder · D bypass · ←/→ stage · ↑/↓ param · +/- value · B focus · S audio · K help · Q quit"
         }
         ViewId::Mixer => {
-            "↑/↓ track · ←/→ field · +/- value · M mute · S solo · R rec · 1/2/3 views · K help · Q quit"
+            "↑/↓ track · ←/→ field · +/- value · M mute · s solo · R rec · S audio · 1/2/3 views · K help · Q quit"
         }
     };
     let status = if status.is_empty() { "" } else { status };
@@ -722,6 +834,22 @@ mod tests {
         app.on_key(key(KeyCode::Enter), &mut ctrl);
         assert!(app.overlay.is_none());
         assert_eq!(ctrl.preset_name, "Pink Floyd Comfortably Numb");
+    }
+
+    #[test]
+    fn device_setup_opens_with_s_shortcut_and_has_visible_cursor() {
+        let mut ctrl = StudioController::headless(48_000);
+        let mut app = App::new();
+        app.on_key(key(KeyCode::Char('S')), &mut ctrl);
+        assert_eq!(app.overlay, Some(Overlay::DeviceSetup));
+        let before = app.device_view.cursor;
+        app.on_key(key(KeyCode::Down), &mut ctrl);
+        assert!(app.device_view.cursor >= before || app.device_view.cursor == 0);
+        // F2 also opens it.
+        app.on_key(key(KeyCode::Esc), &mut ctrl);
+        assert_eq!(app.overlay, None);
+        app.on_key(key(KeyCode::F(2)), &mut ctrl);
+        assert_eq!(app.overlay, Some(Overlay::DeviceSetup));
     }
 
     #[test]
