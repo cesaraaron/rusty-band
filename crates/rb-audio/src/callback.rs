@@ -230,6 +230,14 @@ where
 pub(crate) struct InputState {
     chain: DspChain,
     rig: RigConfig,
+    /// Independent rig instance for re-amping recorded dry takes, so live
+    /// guitar and playback never share a nonlinear amp/pedal stage (no
+    /// intermodulation), matching headroom's separate take bus.
+    take_chain: DspChain,
+    take_rig: RigConfig,
+    /// Remaining frames of effect tail after the last take sample.
+    take_tail_frames: usize,
+    take_tail_max: usize,
     player: PlayerVoice,
     metro_voice: MetronomeVoice,
     transport: Arc<SharedTransport>,
@@ -290,6 +298,8 @@ impl InputState {
     pub(crate) fn new(w: InputWiring) -> Self {
         let sr = w.sr;
         let chain = DspChain::new(sr, &w.rig);
+        let take_chain = DspChain::new(sr, &w.rig);
+        let take_rig = w.rig.clone();
         let trim_db = w.calibration.trim_db.load(Relaxed);
         let attack = 1.0 - (-1.0 / (0.001 * sr)).exp();
         let release = 1.0 - (-1.0 / (0.300 * sr)).exp();
@@ -297,6 +307,10 @@ impl InputState {
         Self {
             chain,
             rig: w.rig,
+            take_chain,
+            take_rig,
+            take_tail_frames: 0,
+            take_tail_max: (sr * 2.0).round().max(1.0) as usize,
             player: PlayerVoice::new(sr),
             metro_voice: MetronomeVoice::new(sr),
             transport: w.transport,
@@ -336,6 +350,7 @@ impl InputState {
     fn drain_commands(&mut self) {
         while let Ok(patch) = self.rig_rx.pop() {
             apply_rig_patch(&mut self.rig, patch);
+            apply_rig_patch(&mut self.take_rig, patch);
         }
         while !self.ir_drop_tx.is_full() {
             let Ok(cmd) = self.ir_rx.pop() else { break };
@@ -463,7 +478,12 @@ impl InputState {
             loop_start: self.transport.loop_start.load(Relaxed) as usize,
             loop_end: self.transport.loop_end.load(Relaxed) as usize,
         };
+        let did_seek = t.seek.is_some();
         self.player.begin(&t, false);
+        if did_seek {
+            self.take_chain.clear_feedback_tails();
+            self.take_tail_frames = 0;
+        }
         let bpm = self.transport.bpm.load(Relaxed).clamp(40, 240);
         let metro_active = self.transport.metronome.load(Relaxed);
         let tuner_active = self.tuner.active.load(Relaxed);
@@ -513,15 +533,37 @@ impl InputState {
             let click = self.metro_voice.next_sample(metro_active, bpm);
             let frame = self.player.next_frame(&t);
 
+            // Live guitar and re-amped takes run through independent rig
+            // instances; only the linear mix stage sums them. This prevents
+            // intermodulation inside nonlinear amp/pedal stages when a take is
+            // playing under the live guitar.
             let (live_l, live_r) = if tuner_active {
                 (dry, dry)
             } else {
-                let dry_take = dry + frame.take;
-                self.chain.process(dry_take, &self.rig)
+                self.chain.process(dry, &self.rig)
+            };
+            let (take_l, take_r) = if tuner_active {
+                // Tuner bypass is linear (clean dry signal), so summing the dry
+                // take with the live input cannot intermodulate.
+                (frame.take, frame.take)
+            } else {
+                if frame.take != 0.0 {
+                    self.take_tail_frames = self.take_tail_max;
+                }
+                if self.take_tail_frames > 0 {
+                    self.take_tail_frames -= 1;
+                    let (tl, tr) = self.take_chain.process(frame.take, &self.take_rig);
+                    if self.take_tail_frames == 0 {
+                        self.take_chain.clear_feedback_tails();
+                    }
+                    (tl, tr)
+                } else {
+                    (0.0, 0.0)
+                }
             };
 
-            let program_l = live_l * MIX_HEADROOM;
-            let program_r = live_r * MIX_HEADROOM;
+            let program_l = (live_l + take_l) * MIX_HEADROOM;
+            let program_r = (live_r + take_r) * MIX_HEADROOM;
             let monitor_l = (frame.backing_l + click) * MIX_HEADROOM;
             let monitor_r = (frame.backing_r + click) * MIX_HEADROOM;
             let (out_l, out_r) = self
@@ -556,5 +598,161 @@ impl InputState {
             self.capture.overflowed.store(true, Release);
         }
         self.capture.producer_idle.store(!capturing, Release);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rb_dsp::chain::DspChain;
+    use rb_types::{AmpId, PedalId, StageId};
+
+    const SR: f32 = 48_000.0;
+
+    struct Harness {
+        state: InputState,
+        out: Consumer<f32>,
+        _keep: Vec<Box<dyn std::any::Any>>,
+    }
+
+    fn new_harness(rig: &RigConfig, out_frames: usize) -> Harness {
+        let (rig_tx, rig_rx) = rtrb::RingBuffer::<RigPatch>::new(64);
+        let (track_tx, track_rx) = rtrb::RingBuffer::<TrackCommand>::new(64);
+        let (track_drop_tx, track_drop_rx) = rtrb::RingBuffer::<PlayerTrack>::new(64);
+        let (ir_tx, ir_rx) = rtrb::RingBuffer::<Option<Box<ExternalIrCab>>>::new(8);
+        let (ir_drop_tx, ir_drop_rx) = rtrb::RingBuffer::<Box<ExternalIrCab>>::new(8);
+        let (capture_tx, capture_rx) = crate::capture::capture_ring(SR);
+        let (cal_tx, cal_rx) = rtrb::RingBuffer::<WindowStat>::new(256);
+        let (tuner_tx, tuner_rx) = rtrb::RingBuffer::<f32>::new(1024);
+        let (out_tx, out_rx) = rtrb::RingBuffer::<f32>::new((out_frames * 2 + 128).max(4096));
+        let transport = Arc::new(SharedTransport::new());
+        transport.playing.store(true, Relaxed);
+        transport.bpm.store(120, Relaxed);
+        let levels = Arc::new(SharedLevels::new());
+        let capture = Arc::new(CaptureState::new());
+        let calibration = Arc::new(InputCalibration::new());
+        let tuner = Arc::new(Tuner::new());
+        let state = InputState::new(InputWiring {
+            sr: SR,
+            rig: rig.clone(),
+            in_channels: 1,
+            guitar_ch: 0,
+            transport,
+            levels,
+            capture,
+            capture_tx,
+            calibration,
+            cal_tx,
+            tuner,
+            tuner_tx,
+            rig_rx,
+            track_rx,
+            track_drop_tx,
+            ir_rx,
+            ir_drop_tx,
+            out_ring: out_tx,
+        });
+        Harness {
+            state,
+            out: out_rx,
+            _keep: vec![
+                Box::new(rig_tx),
+                Box::new(track_tx),
+                Box::new(track_drop_rx),
+                Box::new(ir_tx),
+                Box::new(ir_drop_rx),
+                Box::new(capture_rx),
+                Box::new(cal_rx),
+                Box::new(tuner_rx),
+            ],
+        }
+    }
+
+    fn render(rig: &RigConfig, input: &[f32], take: Option<&[f32]>) -> Vec<f32> {
+        let mut h = new_harness(rig, input.len());
+        if let Some(samples) = take {
+            let track = PlayerTrack {
+                l: samples.to_vec(),
+                r: samples.to_vec(),
+                start: 0,
+            };
+            let _ = h.state.player.install(
+                TrackId(1),
+                TrackKind::Guitar,
+                track,
+                1.0,
+                false,
+                0.0,
+                false,
+            );
+        }
+        h.state.on_input(input);
+        let mut out = Vec::new();
+        while let Ok(s) = h.out.pop() {
+            out.push(s);
+        }
+        out
+    }
+
+    fn drive_rig() -> RigConfig {
+        let mut rig = RigConfig {
+            amp: AmpId::Plexi,
+            amp_knobs: AmpId::Plexi.default_knobs(),
+            ..RigConfig::default()
+        };
+        rig.amp_knobs[0] = 0.85;
+        rig.master_output = 0.25;
+        let ts = StageId::Pedal(PedalId::TubeScreamer);
+        if let Some(slot) = rig.chain.slot_mut(ts) {
+            slot.bypassed = false;
+        }
+        rig.chain.set_param(PedalId::TubeScreamer, 0, 1.0);
+        rig
+    }
+
+    #[test]
+    fn live_and_take_do_not_intermodulate_inside_the_rig() {
+        let rig = drive_rig();
+        let frames = 2048usize;
+        let live: Vec<f32> = (0..frames)
+            .map(|n| (n as f32 * 2.0 * std::f32::consts::PI * 220.0 / SR).sin() * 0.18)
+            .collect();
+        let take: Vec<f32> = (0..frames)
+            .map(|n| (n as f32 * 2.0 * std::f32::consts::PI * 330.0 / SR).sin() * 0.14)
+            .collect();
+        let zeros = vec![0.0f32; frames];
+
+        let live_out = render(&rig, &live, None);
+        let take_out = render(&rig, &zeros, Some(&take));
+        let combined = render(&rig, &live, Some(&take));
+        assert_eq!(combined.len(), frames * 2);
+        assert_eq!(combined.len(), live_out.len());
+        assert_eq!(combined.len(), take_out.len());
+
+        let mut max_diff = 0.0f32;
+        for i in 0..combined.len() {
+            max_diff = max_diff.max((combined[i] - (live_out[i] + take_out[i])).abs());
+        }
+        assert!(
+            max_diff < 1e-3,
+            "combined output must equal independently re-amped live + take (diff {max_diff})"
+        );
+
+        // Sanity check that the old single-chain summing would have produced
+        // measurable intermodulation with this driving rig.
+        let mut c_live = DspChain::new(SR, &rig);
+        let mut c_take = DspChain::new(SR, &rig);
+        let mut c_sum = DspChain::new(SR, &rig);
+        let mut old_diff = 0.0f32;
+        for n in 0..frames {
+            let (ll, _) = c_live.process(live[n], &rig);
+            let (tl, _) = c_take.process(take[n], &rig);
+            let (sl, _) = c_sum.process(live[n] + take[n], &rig);
+            old_diff = old_diff.max((sl - (ll + tl)).abs());
+        }
+        assert!(
+            old_diff > 1e-3,
+            "test rig must be nonlinear enough to expose intermodulation (diff {old_diff})"
+        );
     }
 }

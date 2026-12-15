@@ -15,7 +15,7 @@ use ratatui_image::picker::{Picker, ProtocolType};
 use ratatui_image::protocol::StatefulProtocol;
 use ratatui_image::{Resize, StatefulImage};
 use rb_assets::{HardwareId, Renderer};
-use rb_types::{AmpId, CabId, RigConfig};
+use rb_types::{AmpId, CabId, MAX_PEDAL_PARAMS, PedalId, RigConfig};
 use std::collections::HashMap;
 
 /// Which hardware element currently owns knob/edit focus.
@@ -47,7 +47,10 @@ pub fn pair_layout(area: Rect, cab: CabId) -> PairLayout {
     let mut amp_width;
     let mut cab_width;
     loop {
-        amp_width = (height as f32 * 4.6).round().clamp(16.0, 34.0) as u16;
+        // Amp head is a wide control panel; its ceiling sits above the cab's
+        // so the cab never dominates or outgrows the head visually. Cab width
+        // stays proportional to its real-world aspect ratio at the shared height.
+        amp_width = (height as f32 * 4.6).round().clamp(36.0, 68.0) as u16;
         cab_width = (height as f32 * 1.85 * aspect).round().clamp(9.0, 44.0) as u16;
         if amp_width + cab_width + gap <= avail_w || height <= 4 {
             break;
@@ -65,6 +68,10 @@ pub fn pair_layout(area: Rect, cab: CabId) -> PairLayout {
                 .min(avail_w.saturating_sub(amp_width).saturating_sub(gap))
                 .max(6);
         }
+    }
+    // Invariant: at the same height the cab stays narrower than the amp head.
+    if cab_width >= amp_width {
+        cab_width = amp_width.saturating_sub(4).max(6);
     }
     let total_w = amp_width + cab_width + gap;
     let start_x = area.x + area.width.saturating_sub(total_w) / 2;
@@ -224,6 +231,46 @@ impl HardwareGraphics {
             );
         } else {
             draw_cab(frame, rect, rig, &Theme::rust(), false);
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn render_pedal_image(
+        &mut self,
+        frame: &mut Frame,
+        rect: Rect,
+        id: PedalId,
+        active: bool,
+        params: &[f32; MAX_PEDAL_PARAMS],
+        focused: bool,
+    ) {
+        if rect.width < 2 || rect.height < 2 {
+            return;
+        }
+        let state = quantized_state(id as u8, params, 20, active as u64, focused as u64, 0);
+        let key = GraphKey {
+            id: HardwareId::Pedal(id),
+            w: rect.width,
+            h: rect.height,
+            state,
+        };
+        if !self.cache.contains_key(&key) {
+            let (fw, fh) = self.font_size();
+            let px_w = rect.width as u32 * fw as u32;
+            let px_h = rect.height as u32 * fh as u32;
+            let img = self
+                .renderer
+                .render_pedal(id, active, &params[..], px_w, px_h);
+            let proto = self.picker.new_resize_protocol((*img).clone());
+            self.evict_if_needed();
+            self.cache.insert(key, proto);
+        }
+        if let Some(proto) = self.cache.get_mut(&key) {
+            frame.render_stateful_widget(
+                StatefulImage::new().resize(Resize::Fit(None)),
+                rect,
+                proto,
+            );
         }
     }
 
@@ -409,13 +456,17 @@ fn draw_amp(
     let top = area.y + 1;
     let bottom = area.bottom().saturating_sub(1);
     let knob_area_h = bottom.saturating_sub(top) as usize;
-    // Knob ring row and label row.
+    // Knob ring row, value row and label row. Every knob owns a dedicated
+    // horizontal slot; labels/value are clamped to that slot so they never
+    // overlap a neighbour.
     let ring_row = top + (knob_area_h.saturating_sub(2) / 2) as u16;
     let value_row = ring_row + 1;
     let label_row = (value_row + 1).min(bottom.saturating_sub(1));
-    let slot_w = (inner_w / n).max(3);
     for (i, spec) in specs.iter().enumerate() {
-        let cx = area.x + 1 + (i * inner_w / n) as u16 + (slot_w as u16).saturating_sub(1) / 2;
+        let slot_start = area.x + 1 + (i * inner_w / n) as u16;
+        let slot_end = area.x + 1 + ((i + 1) * inner_w / n) as u16;
+        let slot_w = slot_end.saturating_sub(slot_start).max(1);
+        let cx = slot_start + slot_w / 2;
         let v = knobs
             .get(i)
             .copied()
@@ -438,14 +489,10 @@ fn draw_amp(
                 6..=7 => "◉",
                 _ => "●",
             };
-            frame
-                .buffer_mut()
-                .set_string(cx.saturating_sub(1), ring_row, sym, ring_style);
+            frame.buffer_mut().set_string(cx, ring_row, sym, ring_style);
             let pct = format!("{:>3}", (v * 100.0).round() as u16);
-            let vx = cx.saturating_sub(1).max(area.x + 1);
-            if vx + 3 < area.right().saturating_sub(1)
-                && value_row < area.bottom().saturating_sub(1)
-            {
+            if value_row < area.bottom().saturating_sub(1) && slot_w >= 3 {
+                let vx = slot_start + slot_w.saturating_sub(3) / 2;
                 frame.buffer_mut().set_string(
                     vx,
                     value_row,
@@ -456,10 +503,9 @@ fn draw_amp(
                 );
             }
             if label_row < area.bottom().saturating_sub(1) {
-                let label = truncate(spec.label, slot_w);
-                let lx = (cx.saturating_sub(1)).min(area.right().saturating_sub(2));
+                let label = truncate(spec.label, slot_w as usize);
                 frame.buffer_mut().set_string(
-                    lx,
+                    slot_start,
                     label_row,
                     &label,
                     Style::default()
@@ -622,6 +668,31 @@ mod tests {
         );
         assert_eq!(l412.amp.y, l412.cab.y);
         assert!(l412.cab.x + l412.cab.width <= area.right());
+        for cab in CabId::ALL {
+            let l = pair_layout(area, cab);
+            assert_eq!(l.amp.height, l.cab.height);
+            assert!(
+                l.amp.width > l.cab.width,
+                "{cab:?}: amp {} must be wider than cab {}",
+                l.amp.width,
+                l.cab.width
+            );
+        }
+    }
+
+    #[test]
+    fn rig_focus_sized_pair_keeps_amp_wider_than_cab() {
+        let area = Rect::new(0, 0, 120, 24);
+        let l = pair_layout(area, CabId::Marshall);
+        assert_eq!(l.amp.height, 24);
+        assert!(
+            l.amp.width > l.cab.width,
+            "amp {} cab {}",
+            l.amp.width,
+            l.cab.width
+        );
+        assert!(l.amp.width >= 68);
+        assert!(l.cab.x + l.cab.width <= area.right());
     }
 
     #[test]
@@ -629,5 +700,63 @@ mod tests {
         let area = Rect::new(0, 0, 40, 6);
         let l = pair_layout(area, CabId::Wem);
         assert!(l.amp.width + l.cab.width + l.gap <= area.width);
+    }
+}
+
+#[cfg(test)]
+mod graphics_tests {
+    use super::*;
+    use ratatui::Terminal;
+    use ratatui::backend::TestBackend;
+
+    #[test]
+    fn pedal_graphics_path_rasterizes_and_caches_svg() {
+        let mut g = HardwareGraphics {
+            picker: Picker::halfblocks(),
+            renderer: Renderer::new(),
+            cache: HashMap::new(),
+        };
+        let backend = TestBackend::new(40, 14);
+        let mut term = Terminal::new(backend).unwrap();
+        let params = PedalId::Fuzz.default_params();
+        term.draw(|f| {
+            g.render_pedal_image(
+                f,
+                Rect::new(1, 1, 12, 7),
+                PedalId::Fuzz,
+                true,
+                &params,
+                true,
+            );
+        })
+        .unwrap();
+        assert_eq!(g.renderer.cache_len(), 1);
+        assert_eq!(g.cache.len(), 1);
+        // Rendering same state/size reuses the cached protocol.
+        term.draw(|f| {
+            g.render_pedal_image(
+                f,
+                Rect::new(1, 1, 12, 7),
+                PedalId::Fuzz,
+                true,
+                &params,
+                true,
+            );
+        })
+        .unwrap();
+        assert_eq!(g.cache.len(), 1);
+        // Different active state creates a new cached stateful protocol.
+        term.draw(|f| {
+            g.render_pedal_image(
+                f,
+                Rect::new(1, 1, 12, 7),
+                PedalId::Fuzz,
+                false,
+                &params,
+                true,
+            );
+        })
+        .unwrap();
+        assert_eq!(g.cache.len(), 2);
     }
 }

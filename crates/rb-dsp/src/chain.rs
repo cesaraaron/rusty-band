@@ -172,7 +172,7 @@ impl DspChain {
 
     /// Zero recirculating pedal buffers and amp switching state (called on
     /// chain reorder so old tails cannot ring into the new routing).
-    fn clear_feedback_tails(&mut self) {
+    pub fn clear_feedback_tails(&mut self) {
         for fx in &mut self.pedals {
             fx.reset();
         }

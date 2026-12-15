@@ -17,16 +17,16 @@ expression: "render(&mut app, &snap, &devices)"
                        │                                                                        │                       
                        │p pickup   m start/stop measure   t trim -/+   Enter save   Esc close   │                       
                        │                                                                        │                       
-                       │                                                                        │                       
-                       │                                                                        │                       
-                       │                                                                        │                       
-                       │                                                                        │                       
-                       │                                                                        │                       
-                       │                                                                        │                       
-                       │                                                                        │                       
-                       │                                                                        │                       
-                       │                                                                        │                       
-                       │                                                                        │                       
+                      ┌│                                                                        │                       
+                      ││                                                                        │                       
+                      ││                                                                        │                       
+                      ││                                                                        │                       
+                      ││                                                                        │                       
+                      ││                                                                        │                       
+                      ││                                                                        │                       
+                      ││                                                                        │                       
+                      ││                                                                        │                       
+                      └│                                                                        │                       
   Marshall Plexi / Mars│                                                                        │ 2 Rig Focus · 3 Mixer 
  STOMPBOXES   selected:│                                                                        │                       
 ┌────────┐┌────────┐┌──│                                                                        │──┐┌────────┐┌────────┐

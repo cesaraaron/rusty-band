@@ -17,7 +17,7 @@ pub fn render(
     selected_stage: StageId,
     hardware_focus: HardwareFocus,
     selected_knob: usize,
-    graphics: Option<&mut HardwareGraphics>,
+    mut graphics: Option<&mut HardwareGraphics>,
 ) {
     if area.height < 10 || area.width < 24 {
         return;
@@ -41,9 +41,9 @@ pub fn render(
         theme,
         hardware_focus,
         selected_knob,
-        graphics,
+        graphics.as_deref_mut(),
     );
-    render_pedal_rail(frame, chunks[2], snap, theme, selected_stage);
+    render_pedal_rail(frame, chunks[2], snap, theme, selected_stage, graphics);
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -378,6 +378,7 @@ fn render_pedal_rail(
     snap: &EngineSnapshot,
     theme: &Theme,
     selected_stage: StageId,
+    mut graphics: Option<&mut HardwareGraphics>,
 ) {
     fill(frame, area, Style::default().bg(theme.surface));
     if area.height < 3 || area.width < 24 {
@@ -445,7 +446,21 @@ fn render_pedal_rail(
         let slot = snap.rig.chain.slot(stage);
         let active = slot.is_some_and(|s| !s.bypassed);
         let selected = selected_stage == stage;
-        draw_pedal_tile(frame.buffer_mut(), rect, id, active, selected, slot, theme);
+        if let Some(g) = graphics.as_deref_mut() {
+            draw_pedal_tile_frame(frame.buffer_mut(), rect, selected, theme);
+            let inner = Rect {
+                x: rect.x + 1,
+                y: rect.y + 1,
+                width: rect.width.saturating_sub(2),
+                height: rect.height.saturating_sub(2),
+            };
+            let params = slot
+                .map(|s| s.params)
+                .unwrap_or_else(|| id.default_params());
+            g.render_pedal_image(frame, inner, id, active, &params, selected);
+        } else {
+            draw_pedal_tile(frame.buffer_mut(), rect, id, active, selected, slot, theme);
+        }
         x = x.saturating_add(tile_w);
     }
     if show_params
@@ -475,13 +490,10 @@ fn render_pedal_rail(
     let _ = RigConfig::default;
 }
 
-fn draw_pedal_tile(
+fn draw_pedal_tile_frame(
     buf: &mut ratatui::buffer::Buffer,
     area: Rect,
-    id: PedalId,
-    active: bool,
     selected: bool,
-    slot: Option<&rb_types::ChainSlot>,
     theme: &Theme,
 ) {
     if area.width < 3 || area.height < 2 {
@@ -504,7 +516,6 @@ fn draw_pedal_tile(
             }
         }
     }
-    // Box outline.
     for x in area.left()..area.right() {
         if let Some(c) = buf.cell_mut((x, area.top())) {
             c.set_symbol("─").set_style(border_style);
@@ -533,6 +544,26 @@ fn draw_pedal_tile(
     if let Some(c) = buf.cell_mut((area.right() - 1, area.bottom() - 1)) {
         c.set_symbol("┘").set_style(border_style);
     }
+}
+
+fn draw_pedal_tile(
+    buf: &mut ratatui::buffer::Buffer,
+    area: Rect,
+    id: PedalId,
+    active: bool,
+    selected: bool,
+    slot: Option<&rb_types::ChainSlot>,
+    theme: &Theme,
+) {
+    draw_pedal_tile_frame(buf, area, selected, theme);
+    if area.width < 3 || area.height < 2 {
+        return;
+    }
+    let bg = if selected {
+        theme.surface2
+    } else {
+        theme.surface
+    };
     // LED + short name.
     let led_style = if active {
         Style::default()

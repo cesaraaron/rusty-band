@@ -64,15 +64,30 @@ pub struct AudioEngine {
     pub calibration: Arc<InputCalibration>,
 }
 
-/// Pop one whole frame from the stereo output ring, or emit silence for the
-/// whole frame when a complete frame is not queued (prevents L/R misalignment).
+/// Pop one whole stereo frame (`L`, `R` — always 2 f32 samples) from the output
+/// ring and distribute it to the device frame `dst` (one entry per output
+/// channel). The callback always pushes stereo pairs regardless of device
+/// channel count, so the ring is drained at exactly 2 samples per frame. Mono
+/// devices receive `0.5 * (L + R)`; stereo receives `[L, R]`; multi-channel
+/// devices receive repeated L/R pairs `[L, R, L, R, ...]`.
+/// If fewer than 2 samples are queued, the whole device frame is silence (a
+/// partial pop would permanently misalign channels and ring timing).
 fn pop_frame<T>(consumer: &mut Consumer<f32>, channels: usize, dst: &mut [T])
 where
     T: cpal::SizedSample + FromSample<f32>,
 {
-    if consumer.slots() >= channels {
-        for s in dst.iter_mut() {
-            *s = T::from_sample(consumer.pop().unwrap_or(0.0));
+    let channels = channels.max(1);
+    debug_assert_eq!(dst.len(), channels);
+    if consumer.slots() >= 2 {
+        let l = consumer.pop().unwrap_or(0.0);
+        let r = consumer.pop().unwrap_or(0.0);
+        if channels == 1 {
+            dst[0] = T::from_sample(0.5 * (l + r));
+        } else {
+            for (i, s) in dst.iter_mut().enumerate() {
+                let v = if i % 2 == 0 { l } else { r };
+                *s = T::from_sample(v);
+            }
         }
     } else {
         for s in dst.iter_mut() {
@@ -113,8 +128,9 @@ where
     T: cpal::SizedSample + FromSample<f32>,
 {
     let channels = (cfg.channels as usize).max(1);
-    let high_water =
-        (cfg.sample_rate as f32 * RING_HIGH_WATER_MS / 1000.0).round() as usize * channels;
+    // The ring always carries stereo pairs (2 f32 per timeline frame),
+    // independent of how many channels the output device has.
+    let high_water = (cfg.sample_rate as f32 * RING_HIGH_WATER_MS / 1000.0).round() as usize * 2;
     device
         .build_output_stream(
             cfg,
@@ -122,7 +138,7 @@ where
                 let slots = consumer.slots();
                 if slots > high_water {
                     let excess = slots - high_water;
-                    let drop = excess - excess % channels;
+                    let drop = excess - excess % 2;
                     for _ in 0..drop {
                         let _ = consumer.pop();
                     }
@@ -245,7 +261,6 @@ impl AudioEngine {
         let (in_cfg, out_cfg, sr, in_fmt, out_fmt) =
             negotiate_configs(input_device, output_device)?;
         let in_channels = in_cfg.channels as usize;
-        let out_channels = out_cfg.channels as usize;
         let guitar_ch = cfg.input_channel.min(in_channels.saturating_sub(1));
 
         let shared_transport = Arc::new(SharedTransport::new());
@@ -279,13 +294,11 @@ impl AudioEngine {
             let in_cfg = with_buffer(&in_cfg, buffer);
             let out_cfg = with_buffer(&out_cfg, buffer);
 
-            let ring_samples = ((sr as usize / 5)
-                .max(1)
-                .saturating_mul(out_channels)
-                .saturating_mul(2))
-            .max(4096);
+            // Stereo-pair ring: 2 f32 samples per timeline frame regardless of
+            // the device's output channel count.
+            let ring_samples = ((sr as usize / 5).max(1).saturating_mul(2)).max(4096);
             let (mut out_tx, out_rx) = RingBuffer::<f32>::new(ring_samples);
-            let prefill = ((sr * RING_PREFILL_MS / 1000.0).round() as usize) * out_channels;
+            let prefill = ((sr * RING_PREFILL_MS / 1000.0).round() as usize) * 2;
             for _ in 0..prefill.min(ring_samples / 2) {
                 let _ = out_tx.push(0.0);
             }
@@ -620,4 +633,77 @@ pub fn rig_patches(rig: &RigConfig) -> Vec<RigPatch> {
 /// Apply a patch to a control-side reference rig (helper for controller sync).
 pub fn apply_patch_control(rig: &mut RigConfig, patch: RigPatch) {
     apply_rig_patch(rig, patch);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rtrb::RingBuffer;
+
+    #[test]
+    fn pop_frame_distributes_stereo_pairs_to_mono_stereo_and_multichannel() {
+        // mono
+        let (mut tx, mut rx) = RingBuffer::<f32>::new(16);
+        tx.push(0.8).unwrap();
+        tx.push(0.4).unwrap();
+        let mut mono = [0.0f32; 1];
+        pop_frame(&mut rx, 1, &mut mono);
+        assert!((mono[0] - 0.6).abs() < 1e-6, "mono should be 0.5*(L+R)");
+        assert_eq!(rx.slots(), 0, "exactly 2 ring samples consumed per frame");
+
+        // stereo
+        tx.push(0.5).unwrap();
+        tx.push(-0.5).unwrap();
+        let mut stereo = [0.0f32; 2];
+        pop_frame(&mut rx, 2, &mut stereo);
+        assert_eq!(stereo, [0.5, -0.5]);
+
+        // 4-channel interface: L/R repeated in pairs, still 2 ring samples/frame
+        tx.push(0.25).unwrap();
+        tx.push(-0.75).unwrap();
+        let mut quad = [9.0f32; 4];
+        pop_frame(&mut rx, 4, &mut quad);
+        assert_eq!(quad, [0.25, -0.75, 0.25, -0.75]);
+        assert_eq!(rx.slots(), 0);
+
+        // 8-channel interface
+        tx.push(0.1).unwrap();
+        tx.push(0.2).unwrap();
+        let mut octa = [0.0f32; 8];
+        pop_frame(&mut rx, 8, &mut octa);
+        assert_eq!(octa, [0.1, 0.2, 0.1, 0.2, 0.1, 0.2, 0.1, 0.2]);
+        assert_eq!(rx.slots(), 0);
+    }
+
+    #[test]
+    fn pop_frame_never_splits_a_partial_stereo_frame() {
+        let (mut tx, mut rx) = RingBuffer::<f32>::new(16);
+        tx.push(1.0).unwrap(); // only L queued
+        let mut stereo = [9.0f32; 2];
+        pop_frame(&mut rx, 2, &mut stereo);
+        assert_eq!(stereo, [0.0, 0.0], "partial frame must emit silence");
+        assert_eq!(rx.slots(), 1, "queued L must stay untouched");
+        tx.push(2.0).unwrap(); // complete frame now
+        pop_frame(&mut rx, 2, &mut stereo);
+        assert_eq!(stereo, [1.0, 2.0]);
+        assert_eq!(rx.slots(), 0);
+    }
+
+    #[test]
+    fn several_device_frames_consume_ring_at_stereo_pair_rate() {
+        // 3 device frames on an 8-channel interface must consume exactly 6 floats
+        // (3 stereo pairs), not 24.
+        let (mut tx, mut rx) = RingBuffer::<f32>::new(32);
+        for i in 0..6 {
+            tx.push(i as f32).unwrap();
+        }
+        for f in 0..3 {
+            let mut frame = [0.0f32; 8];
+            pop_frame(&mut rx, 8, &mut frame);
+            let l = (f * 2) as f32;
+            let r = (f * 2 + 1) as f32;
+            assert_eq!(frame, [l, r, l, r, l, r, l, r]);
+        }
+        assert_eq!(rx.slots(), 0);
+    }
 }

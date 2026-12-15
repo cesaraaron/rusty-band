@@ -162,11 +162,22 @@ fn main() -> Result<()> {
 }
 
 fn run_tui(mut controller: StudioController, no_graphics: bool) -> Result<()> {
+    // Query terminal graphics capabilities *before* entering the alternate
+    // screen: Picker::from_query_stdio writes DA1/Kitty queries and reads stdin
+    // responses; doing it on the normal screen avoids interference with the
+    // alternate-screen setup and works reliably in Rex/Kitty.
+    let graphics = if no_graphics {
+        None
+    } else {
+        HardwareGraphics::try_new()
+    };
     let mut guard = TerminalGuard::enter()?;
     let mut app = App::new();
-    if !no_graphics {
-        app.graphics = HardwareGraphics::try_new();
-    }
+    controller.status = match &graphics {
+        Some(g) => format!("Graphics: {}", g.protocol_name()),
+        None => "Graphics: ASCII fallback".into(),
+    };
+    app.graphics = graphics;
     let tick = Duration::from_millis(33);
     loop {
         // Advance background polls (imports, capture, calibration) before draw.

@@ -31,6 +31,10 @@ in UI-agnostic crates so a future GPUI or Tauri frontend can drive the exact sam
 - **Program bus** (live guitar + re-amped takes) and **Monitor bus** (backing tracks + metronome)
   are kept separate; backing/click are never captured into a dry DI take.
 - **Dry DI capture** happens before pedals/amp/cab so takes can be re-amped live or offline.
+- **Separate take rig:** recorded takes are re-amped by their own `DspChain` instance, so
+  playing over a take never intermodulates with it inside a nonlinear amp/pedal stage.
+- **Channel-count safe output:** the callback always pushes stereo pairs; the output stream
+  maps them to mono (`0.5*(L+R)`), stereo (`L,R`) or repeated L/R pairs on 4/8-channel interfaces.
 - **8× oversampled amp models**, multi-mic blended cab IRs, `-1 dBFS` output ceiling via a
   stereo-linked lookahead limiter (true-peak detection).
 - **Sample-rate safe** across 44.1 / 48 / 96 kHz.

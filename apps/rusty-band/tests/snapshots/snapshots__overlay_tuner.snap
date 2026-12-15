@@ -17,16 +17,16 @@ expression: "render(&mut app, &snap, &devices)"
                         │SPECTRUM                                                              │                        
                         │                                                                      │                        
                         │Play a clean note. Esc close.                                         │                        
-                        │                                                                      │                        
-                        │                                                                      │                        
-                        │                                                                      │                        
-                        │                                                                      │                        
-                        │                                                                      │                        
-                        │                                                                      │                        
-                        │                                                                      │                        
-                        │                                                                      │                        
-                        │                                                                      │                        
-                        │                                                                      │                        
+                      ┌─│                                                                      │┐                       
+                      │ │                                                                      ││                       
+                      │ │                                                                      ││                       
+                      │ │                                                                      ││                       
+                      │ │                                                                      ││                       
+                      │ │                                                                      ││                       
+                      │V│                                                                      ││                       
+                      │ │                                                                      ││                       
+                      │ │                                                                      ││                       
+                      └─│                                                                      │┘                       
   Marshall Plexi / Marsh│                                                                      │· 2 Rig Focus · 3 Mixer 
  STOMPBOXES   selected: │                                                                      │                        
 ┌────────┐┌────────┐┌───│                                                                      │───┐┌────────┐┌────────┐

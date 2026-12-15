@@ -17,16 +17,16 @@ expression: "render(&mut app, &snap, &devices)"
                           │5  ● TS-808          TS808   #5                                   │                          
                           │6  ○ Clean Boost     BOOST   #6                                   │                          
                           │7  ○ Phaser          PHASER  #9                                   │                          
-                          │8  ○ Flanger         FLANGER #10                                  │                          
-                          │9  ○ Chorus          CHORUS  #11                                  │                          
-                          │10 ○ Rotary          ROTARY  #12                                  │                          
-                          │11 ○ Delay           DELAY   #13                                  │                          
-                          │12 ○ Reverb          REVERB  #14                                  │                          
-                          │                                                                  │                          
-                          │↑/↓ select   Enter toggle   Esc close                             │                          
-                          │                                                                  │                          
-                          │                                                                  │                          
-                          │                                                                  │                          
+                      ┌─ M│8  ○ Flanger         FLANGER #10                                  │──┐                       
+                      │   │9  ○ Chorus          CHORUS  #11                                  │▒▒│                       
+                      │   │10 ○ Rotary          ROTARY  #12                                  │▒▒│                       
+                      │   │11 ○ Delay           DELAY   #13                                  │▒▒│                       
+                      │   │12 ○ Reverb          REVERB  #14                                  │▒▒│                       
+                      │   │                                                                  │▒▒│                       
+                      │VOL│↑/↓ select   Enter toggle   Esc close                             │▒▒│                       
+                      │   │                                                                  │▒▒│                       
+                      │ PL│                                                                  │…▒│                       
+                      └───│                                                                  │──┘                       
   Marshall Plexi / Marshal│                                                                  │o · 2 Rig Focus · 3 Mixer 
  STOMPBOXES   selected: TS│                                                                  │                          
 ┌────────┐┌────────┐┌─────│                                                                  │─────┐┌────────┐┌────────┐
