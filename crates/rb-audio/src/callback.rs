@@ -5,12 +5,9 @@
 //!
 //! Everything in `on_input` is allocation-free and lock-free.
 
-use crate::calibration::{
-    CAL_WINDOW_MS, InputCalibration, TrimState, WindowStat, condition_block,
-};
+use crate::calibration::{CAL_WINDOW_MS, InputCalibration, TrimState, WindowStat, condition_block};
 use crate::capture::CaptureState;
 use crate::player::{InstallError, PlayerTrack, PlayerVoice, Transport};
-use rb_types::TrackKind;
 use atomic_float::AtomicF32;
 use cpal::Sample;
 use rb_dsp::MAX_BLOCK;
@@ -19,9 +16,8 @@ use rb_dsp::chain::DspChain;
 use rb_dsp::core::limiter::Limiter;
 use rb_dsp::core::metronome::MetronomeVoice;
 use rb_dsp::core::tuner::Tuner;
-use rb_types::{
-    AmpId, CabId, MIX_HEADROOM, PedalId, RigConfig, StageId, TrackId,
-};
+use rb_types::TrackKind;
+use rb_types::{AmpId, CabId, MIX_HEADROOM, PedalId, RigConfig, StageId, TrackId};
 use rtrb::{Consumer, Producer};
 use std::sync::Arc;
 use std::sync::atomic::{
@@ -156,8 +152,13 @@ pub fn apply_rig_patch(rig: &mut RigConfig, patch: RigPatch) {
                 slot.bypassed = bypassed;
             }
         }
-        RigPatch::SetStageParam { pedal, index, value } => {
-            rig.chain.set_param(PedalId::from_u8(pedal), index as usize, value);
+        RigPatch::SetStageParam {
+            pedal,
+            index,
+            value,
+        } => {
+            rig.chain
+                .set_param(PedalId::from_u8(pedal), index as usize, value);
         }
         RigPatch::MoveStage { stage, delta } => {
             rig.chain.move_stage(stage_from_u8(stage), delta as i32);
@@ -433,9 +434,15 @@ impl InputState {
         let cal_tx = &mut self.cal_tx;
         let trim = &mut self.trim;
         let win = &mut self.win;
-        let flags = condition_block(&mut self.buf[..n], trim, win, win_len, target, measuring, |w| {
-            cal_tx.push(w).is_ok()
-        });
+        let flags = condition_block(
+            &mut self.buf[..n],
+            trim,
+            win,
+            win_len,
+            target,
+            measuring,
+            |w| cal_tx.push(w).is_ok(),
+        );
         if flags.clipped {
             self.cal.raw_clip.store(true, Release);
         }
@@ -471,20 +478,14 @@ impl InputState {
         if !capture_active {
             self.capture_started = false;
         }
-        let mut capturing = capture_active
-            && !self.capture.auto_stop.load(Relaxed)
-            && playing;
+        let mut capturing = capture_active && !self.capture.auto_stop.load(Relaxed) && playing;
         let mut capture_overflowed = false;
 
         for i in 0..n {
             let dry = self.buf[i];
             let cursor = self.player.cursor();
 
-            if capturing
-                && t.loop_enabled
-                && t.loop_end > t.loop_start
-                && cursor >= t.loop_end
-            {
+            if capturing && t.loop_enabled && t.loop_end > t.loop_start && cursor >= t.loop_end {
                 self.capture.auto_stop.store(true, Release);
                 capturing = false;
             }
@@ -523,7 +524,9 @@ impl InputState {
             let program_r = live_r * MIX_HEADROOM;
             let monitor_l = (frame.backing_l + click) * MIX_HEADROOM;
             let monitor_r = (frame.backing_r + click) * MIX_HEADROOM;
-            let (out_l, out_r) = self.mix_limiter.process(program_l + monitor_l, program_r + monitor_r);
+            let (out_l, out_r) = self
+                .mix_limiter
+                .process(program_l + monitor_l, program_r + monitor_r);
 
             let out_l = if out_l.is_finite() { out_l } else { 0.0 };
             let out_r = if out_r.is_finite() { out_r } else { 0.0 };
@@ -555,4 +558,3 @@ impl InputState {
         self.capture.producer_idle.store(!capturing, Release);
     }
 }
-

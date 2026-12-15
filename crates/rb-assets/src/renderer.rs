@@ -68,8 +68,10 @@ impl Renderer {
 
     /// Create a renderer with a custom cache capacity (minimum 1).
     pub fn with_capacity(capacity: usize) -> Self {
-        let mut options = usvg::Options::default();
-        options.font_family = "Arial".to_string();
+        let mut options = usvg::Options {
+            font_family: "Arial".to_string(),
+            ..usvg::Options::default()
+        };
         let db = options.fontdb_mut();
         for path in FONT_CANDIDATES {
             let p = std::path::Path::new(path);
@@ -200,10 +202,7 @@ impl Default for Renderer {
 }
 
 fn clamp_dims(px_w: u32, px_h: u32) -> (u32, u32) {
-    (
-        px_w.clamp(1, MAX_RENDER_DIM),
-        px_h.clamp(1, MAX_RENDER_DIM),
-    )
+    (px_w.clamp(1, MAX_RENDER_DIM), px_h.clamp(1, MAX_RENDER_DIM))
 }
 
 fn hash_amp(id: AmpId, knobs: &[f32], selected: Option<usize>, powered: bool) -> u64 {
@@ -245,9 +244,14 @@ fn rasterize_svg(
     let Some(mut pixmap) = Pixmap::new(px_w, px_h) else {
         return fallback();
     };
+    // `resvg::render` draws in the tree's own coordinate space, so scale the
+    // SVG viewBox onto the requested pixel rectangle.
+    let size = tree.size();
+    let scale_x = px_w as f32 / size.width();
+    let scale_y = px_h as f32 / size.height();
     resvg::render(
         &tree,
-        tiny_skia::Transform::identity(),
+        tiny_skia::Transform::from_scale(scale_x, scale_y),
         &mut pixmap.as_mut(),
     );
     // Templates paint an opaque background, so premultiplied tiny-skia pixels
@@ -279,7 +283,13 @@ mod tests {
     #[test]
     fn renders_amp_opaque_and_non_uniform() {
         let mut r = Renderer::new();
-        let img = r.render_amp(AmpId::Plexi, &AmpId::Plexi.default_knobs(), Some(0), 240, 100);
+        let img = r.render_amp(
+            AmpId::Plexi,
+            &AmpId::Plexi.default_knobs(),
+            Some(0),
+            240,
+            100,
+        );
         assert_eq!(img.width(), 240);
         assert_eq!(img.height(), 100);
         let rgba = img.as_rgba8().unwrap();
@@ -332,7 +342,7 @@ mod tests {
         assert!(!Arc::ptr_eq(&a, &e));
 
         // Canonicalized values hit the same entry (-0.0 == 0.0, NaN == 0.0).
-        let mut z1 = [0.0f32; MAX_AMP_KNOBS];
+        let z1 = [0.0f32; MAX_AMP_KNOBS];
         let mut z2 = [0.0f32; MAX_AMP_KNOBS];
         z2[0] = -0.0;
         z2[1] = f32::NAN;
@@ -376,13 +386,7 @@ mod tests {
         }
         assert_eq!(r.cache_len(), 3);
         // First entry was evicted; re-requesting it misses and re-caches.
-        let again = r.render_amp(
-            AmpId::Tweed,
-            &[0.0; MAX_AMP_KNOBS],
-            None,
-            64,
-            32,
-        );
+        let again = r.render_amp(AmpId::Tweed, &[0.0; MAX_AMP_KNOBS], None, 64, 32);
         assert!(!Arc::ptr_eq(&kept[0], &again));
         assert_eq!(r.cache_len(), 3);
 
@@ -399,7 +403,10 @@ mod tests {
         assert_eq!((one.width(), one.height()), (1, 1));
 
         let huge = r.render_cab(CabId::ExternalIr, 0.5, u32::MAX, 10_000);
-        assert_eq!((huge.width(), huge.height()), (MAX_RENDER_DIM, MAX_RENDER_DIM));
+        assert_eq!(
+            (huge.width(), huge.height()),
+            (MAX_RENDER_DIM, MAX_RENDER_DIM)
+        );
         // Default renderer also handles a single huge dimension.
         let mut d = Renderer::new();
         let wide = d.render_amp(AmpId::Vox, &[], None, 100_000, 1);

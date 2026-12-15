@@ -41,12 +41,7 @@ pub use wah::Wah;
 
 /// Stereo, allocation-free effect interface. Parameters are normalized `0..=1`.
 pub trait PedalEffect: Send {
-    fn process(
-        &mut self,
-        l: f32,
-        r: f32,
-        params: &[f32; MAX_PEDAL_PARAMS],
-    ) -> (f32, f32);
+    fn process(&mut self, l: f32, r: f32, params: &[f32; MAX_PEDAL_PARAMS]) -> (f32, f32);
 
     /// Drop recirculating buffers (called on reorder / full bypass).
     fn reset(&mut self) {}

@@ -7,9 +7,7 @@
 
 use rb_types::AmpId;
 
-use super::{
-    ACCENT, AMBER, KnobLook, canon01, f1, jewel, knob, svg_open, text, text_ls, toggle,
-};
+use super::{ACCENT, AMBER, KnobLook, canon01, f1, jewel, knob, svg_open, text, text_ls, toggle};
 
 const W: f32 = 600.0;
 const H: f32 = 250.0;
@@ -33,7 +31,7 @@ struct AmpSpec {
     grille_style: Grille,
     inputs: usize,
     pointer: &'static str,
-    light_panel: bool,
+    sub: &'static str,
 }
 
 fn spec(id: AmpId) -> AmpSpec {
@@ -51,7 +49,7 @@ fn spec(id: AmpId) -> AmpSpec {
             grille_style: Grille::Weave,
             inputs: 4,
             pointer: ACCENT,
-            light_panel: true,
+            sub: "#e5d5b5",
         },
         AmpId::Jcm800 => AmpSpec {
             brand: "MARSHALL",
@@ -66,7 +64,7 @@ fn spec(id: AmpId) -> AmpSpec {
             grille_style: Grille::Weave,
             inputs: 2,
             pointer: ACCENT,
-            light_panel: true,
+            sub: "#d9ccb2",
         },
         AmpId::Hiwatt => AmpSpec {
             brand: "HIWATT",
@@ -81,7 +79,7 @@ fn spec(id: AmpId) -> AmpSpec {
             grille_style: Grille::Weave,
             inputs: 4,
             pointer: AMBER,
-            light_panel: false,
+            sub: "#c9ced8",
         },
         AmpId::Vox => AmpSpec {
             brand: "VOX",
@@ -96,7 +94,7 @@ fn spec(id: AmpId) -> AmpSpec {
             grille_style: Grille::Diamond,
             inputs: 3,
             pointer: AMBER,
-            light_panel: false,
+            sub: "#f4e8d1",
         },
         AmpId::Supro => AmpSpec {
             brand: "SUPRO",
@@ -111,7 +109,7 @@ fn spec(id: AmpId) -> AmpSpec {
             grille_style: Grille::Weave,
             inputs: 2,
             pointer: AMBER,
-            light_panel: false,
+            sub: "#d9e2ec",
         },
         AmpId::Tweed => AmpSpec {
             brand: "FENDER",
@@ -126,7 +124,7 @@ fn spec(id: AmpId) -> AmpSpec {
             grille_style: Grille::Weave,
             inputs: 4,
             pointer: ACCENT,
-            light_panel: true,
+            sub: "#f7e9cf",
         },
         AmpId::Twin => AmpSpec {
             brand: "FENDER",
@@ -141,7 +139,7 @@ fn spec(id: AmpId) -> AmpSpec {
             grille_style: Grille::Diamond,
             inputs: 2,
             pointer: AMBER,
-            light_panel: false,
+            sub: "#e8e6e1",
         },
     }
 }
@@ -185,13 +183,12 @@ pub fn amp_svg(id: AmpId, knobs: &[f32], selected_knob: Option<usize>, powered: 
         r##"<rect x="22" y="20" width="556" height="78" rx="6" fill="url(#amp-grille)" stroke="{}" stroke-width="1.5"/>"##,
         s.piping
     ));
-    let model_fill = if s.light_panel { s.panel_text } else { s.piping };
-    out.push_str(&text_ls(36.0, 64.0, 8.5, model_fill, "start", 1.0, s.model));
+    out.push_str(&text_ls(36.0, 64.0, 8.5, s.sub, "start", 1.0, s.model));
     out.push_str(&text_ls(
         564.0,
         64.0,
         8.0,
-        s.piping,
+        s.sub,
         "end",
         0.8,
         "8x OVERSAMPLED",
@@ -212,9 +209,9 @@ pub fn amp_svg(id: AmpId, knobs: &[f32], selected_knob: Option<usize>, powered: 
     out.push_str(&toggle(38.0, 124.0, "PWR", powered, s.panel_text));
     out.push_str(&toggle(62.0, 124.0, "STBY", powered, s.panel_text));
     out.push_str(&jewel(94.0, 136.0, 7.0, powered, s.led));
-    out.push_str(&format!(
-        r##"<line x1="112" y1="118" x2="112" y2="224" stroke="#000000" stroke-opacity="0.28" stroke-width="1"/>"##
-    ));
+    out.push_str(
+        r##"<line x1="112" y1="118" x2="112" y2="224" stroke="#000000" stroke-opacity="0.28" stroke-width="1"/>"##,
+    );
 
     // Knob field.
     let kx0 = 118.0;
@@ -282,9 +279,9 @@ pub fn amp_svg(id: AmpId, knobs: &[f32], selected_knob: Option<usize>, powered: 
     }
 
     // Input jacks on the right edge.
-    out.push_str(&format!(
-        r##"<line x1="534" y1="118" x2="534" y2="224" stroke="#000000" stroke-opacity="0.28" stroke-width="1"/>"##
-    ));
+    out.push_str(
+        r##"<line x1="534" y1="118" x2="534" y2="224" stroke="#000000" stroke-opacity="0.28" stroke-width="1"/>"##,
+    );
     let rows = s.inputs.div_ceil(2) as f32;
     let row_step = 19.0;
     let y0 = 168.0 - (rows - 1.0) * row_step * 0.5;
@@ -301,7 +298,15 @@ pub fn amp_svg(id: AmpId, knobs: &[f32], selected_knob: Option<usize>, powered: 
             f1(cy)
         ));
     }
-    out.push_str(&text_ls(556.0, 218.0, 7.0, s.panel_text, "middle", 0.5, "INPUT"));
+    out.push_str(&text_ls(
+        556.0,
+        218.0,
+        7.0,
+        s.panel_text,
+        "middle",
+        0.5,
+        "INPUT",
+    ));
 
     out.push_str("</svg>");
     out
@@ -319,8 +324,8 @@ mod tests {
             let svg = amp_svg(id, &id.default_knobs(), None, true);
             assert!(svg.starts_with("<svg "), "{id:?} missing <svg");
             assert!(svg.ends_with("</svg>"), "{id:?} missing closing tag");
-            assert!(svg.contains(r#"width="600""#));
-            assert!(svg.contains(r#"height="250""#));
+            assert!(svg.contains(r#"width="600.0""#));
+            assert!(svg.contains(r#"height="250.0""#));
             assert!(svg.contains(r#"viewBox="0 0 600.0 250.0""#));
             assert!(svg.contains(spec(id).brand));
             for ctrl in id.controls() {
@@ -337,7 +342,7 @@ mod tests {
         let a = amp_svg(AmpId::Twin, &AmpId::Twin.default_knobs(), None, true);
         let with_sel = amp_svg(AmpId::Twin, &AmpId::Twin.default_knobs(), Some(3), true);
         assert_ne!(a, with_sel);
-        assert!(with_sel.contains(r#"stroke="#f08826""#));
+        assert!(with_sel.contains(r##"stroke="#f08826""##));
 
         // Out-of-range selection is ignored.
         let oob = amp_svg(AmpId::Twin, &AmpId::Twin.default_knobs(), Some(99), true);

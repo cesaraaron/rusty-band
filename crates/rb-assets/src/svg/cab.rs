@@ -99,7 +99,7 @@ fn cloth_defs(s: &CabSpec, id: CabId) -> String {
 }
 
 fn speaker(cx: f32, cy: f32, r: f32, cone: &str) -> String {
-    format! (
+    format!(
         concat!(
             r##"<circle class="speaker" cx="{cx}" cy="{cy}" r="{r}" fill="#0e1014" stroke="#000000" stroke-opacity="0.8" stroke-width="2"/>"##,
             r##"<circle cx="{cx}" cy="{cy}" r="{r88}" fill="#191c22" stroke="{pipe}" stroke-opacity="0.45" stroke-width="1.5"/>"##,
@@ -244,7 +244,15 @@ pub fn cab_svg(id: CabId, mic_pos: f32) -> String {
             f1(px),
             f1(sy + 8.0)
         ));
-        out.push_str(&text_ls(sx + sw * 0.5, sy + sh - 6.0, 7.5, s.piping, "middle", 1.0, "IMPULSE RESPONSE"));
+        out.push_str(&text_ls(
+            sx + sw * 0.5,
+            sy + sh - 6.0,
+            7.5,
+            s.piping,
+            "middle",
+            1.0,
+            "IMPULSE RESPONSE",
+        ));
     } else {
         let (cols, rows) = match s.speakers {
             4 => (2usize, 2usize),
@@ -280,7 +288,15 @@ pub fn cab_svg(id: CabId, mic_pos: f32) -> String {
         f1(bw),
         s.piping
     ));
-    out.push_str(&text_ls(w * 0.5, 40.5, 10.0, s.piping, "middle", 1.0, id.short_name()));
+    out.push_str(&text_ls(
+        w * 0.5,
+        40.5,
+        10.0,
+        s.piping,
+        "middle",
+        1.0,
+        id.short_name(),
+    ));
 
     if let (Some(mx), Some(my)) = (mic_x, mic_y) {
         out.push_str(&mic_marker(mx, my));
@@ -296,8 +312,20 @@ pub fn cab_svg(id: CabId, mic_pos: f32) -> String {
         f1(by0),
         f1(bw0)
     ));
-    let cap = if s.speakers == 0 { "IR PROBE" } else { "SM57 MIC" };
-    out.push_str(&text_ls(bx0 + 10.0, by0 + 16.0, 8.5, s.piping, "start", 0.7, cap));
+    let cap = if s.speakers == 0 {
+        "IR PROBE"
+    } else {
+        "SM57 MIC"
+    };
+    out.push_str(&text_ls(
+        bx0 + 10.0,
+        by0 + 16.0,
+        8.5,
+        s.piping,
+        "start",
+        0.7,
+        cap,
+    ));
     out.push_str(&text(
         bx0 + bw0 - 10.0,
         by0 + 16.0,
@@ -348,7 +376,7 @@ mod tests {
             let expected_w = 250.0 * id.aspect_width();
             let width_attr = format!(r#"width="{}""#, f1(expected_w));
             assert!(svg.contains(&width_attr), "{id:?} missing {width_attr}");
-            assert!(svg.contains(r#"height="250""#));
+            assert!(svg.contains(r#"height="250.0""#));
             assert!(svg.contains(r#"viewBox="0 0 "#));
             assert!(svg.contains(id.short_name()));
             assert!(!seen.contains(&svg), "{id:?} duplicates another cab");

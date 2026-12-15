@@ -11,8 +11,7 @@ pub mod player;
 pub use calibration::{InputCalibration, WindowStat};
 pub use callback::{RigPatch, SharedLevels, SharedTransport};
 pub use capture::{
-    CaptureCommand, CaptureResult, CaptureState, LivePeaks, capture_ring,
-    spawn_capture_worker,
+    CaptureCommand, CaptureResult, CaptureState, LivePeaks, capture_ring, spawn_capture_worker,
 };
 pub use devices::{DeviceInfo, InputInfo, list_devices};
 pub use engine::{AudioEngine, EngineConfig, rig_patches};

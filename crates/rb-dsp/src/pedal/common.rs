@@ -335,4 +335,3 @@ impl ThreeBandEq {
         self.high.process(self.mid.process(self.low.process(x)))
     }
 }
-

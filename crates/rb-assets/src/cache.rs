@@ -51,6 +51,7 @@ impl<K: Hash + Eq + Clone, V: Clone> LruCache<K, V> {
         self.map.len()
     }
 
+    #[cfg(test)]
     pub fn is_empty(&self) -> bool {
         self.map.is_empty()
     }

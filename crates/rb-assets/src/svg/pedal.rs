@@ -100,9 +100,9 @@ fn bypass_veil(shape: Shape) -> String {
         Shape::Compact => format!(
             r##"<rect x="10" y="10" width="160" height="210" rx="16" fill="{BG}" fill-opacity="0.45"/>"##
         ),
-        Shape::Round => format!(
-            r##"<circle cx="90" cy="115" r="88" fill="{BG}" fill-opacity="0.45"/>"##
-        ),
+        Shape::Round => {
+            format!(r##"<circle cx="90" cy="115" r="88" fill="{BG}" fill-opacity="0.45"/>"##)
+        }
         Shape::Wah => format!(
             r##"<rect x="34" y="10" width="112" height="210" rx="14" fill="{BG}" fill-opacity="0.45"/>"##
         ),
@@ -171,17 +171,17 @@ fn knob_layout(n: usize, shape: Shape) -> Vec<(f32, f32, f32)> {
         Shape::Compact => match n {
             1 => out.push((90.0, 92.0, 26.0)),
             2 => {
-                out.push((65.0, 92.0, 25.0));
-                out.push((115.0, 92.0, 25.0));
+                out.push((64.0, 92.0, 23.0));
+                out.push((116.0, 92.0, 23.0));
             }
             3 => {
-                out.push((46.0, 92.0, 24.0));
-                out.push((90.0, 92.0, 24.0));
-                out.push((134.0, 92.0, 24.0));
+                out.push((40.0, 92.0, 22.0));
+                out.push((90.0, 92.0, 22.0));
+                out.push((140.0, 92.0, 22.0));
             }
             4 => {
                 for i in 0..4 {
-                    out.push((90.0 + (i as f32 - 1.5) * 35.0, 92.0, 18.0));
+                    out.push((90.0 + (i as f32 - 1.5) * 37.0, 92.0, 17.0));
                 }
             }
             _ => {
@@ -242,17 +242,11 @@ fn led_pos(shape: Shape) -> (f32, f32, f32) {
     }
 }
 
-fn render_knobs(
-    out: &mut String,
-    id: PedalId,
-    s: &PedalSpec,
-    shape: Shape,
-    params: &[f32],
-) {
+fn render_knobs(out: &mut String, id: PedalId, s: &PedalSpec, shape: Shape, params: &[f32]) {
     let specs = id.params();
     let positions = knob_layout(specs.len(), shape);
-    let single_row = positions.len() <= 4 && shape == Shape::Compact
-        || shape == Shape::Round && positions.len() <= 3;
+    // Captions only fit comfortably under one to three large knobs.
+    let single_row = positions.len() <= 3 && matches!(shape, Shape::Compact | Shape::Round);
     for (i, &(cx, cy, r)) in positions.iter().enumerate() {
         let raw = params.get(i).copied().unwrap_or(specs[i].default);
         let value = canon01(raw);
@@ -263,8 +257,20 @@ fn render_knobs(
         };
         // Single-row layouts have room for per-knob parameter captions.
         if single_row {
-            let label_y = if shape == Shape::Round { cy + r + 11.0 } else { cy + r + 12.0 };
-            out.push_str(&text_ls(cx, label_y, 7.5, s.fg, "middle", 0.4, specs[i].label));
+            let label_y = if shape == Shape::Round {
+                cy + r + 11.0
+            } else {
+                cy + r + 12.0
+            };
+            out.push_str(&text_ls(
+                cx,
+                label_y,
+                7.5,
+                s.fg,
+                "middle",
+                0.4,
+                specs[i].label,
+            ));
         }
         out.push_str(&knob(cx, cy, r, value, &look));
     }
@@ -280,9 +286,9 @@ fn render_wah(out: &mut String, id: PedalId, s: &PedalSpec, params: &[f32]) {
     let tilt = (values.first().copied().unwrap_or(0.5) - 0.5) * 14.0;
 
     // Pivot screws either side of the treadle.
-    out.push_str(&format!(
-        r##"<circle cx="36" cy="102" r="3.2" fill="#3a3f4d" stroke="#0b0c0f" stroke-width="1"/><circle cx="144" cy="102" r="3.2" fill="#3a3f4d" stroke="#0b0c0f" stroke-width="1"/>"##
-    ));
+    out.push_str(
+        r##"<circle cx="36" cy="102" r="3.2" fill="#3a3f4d" stroke="#0b0c0f" stroke-width="1"/><circle cx="144" cy="102" r="3.2" fill="#3a3f4d" stroke="#0b0c0f" stroke-width="1"/>"##,
+    );
     // Treadle plate tilts with the first parameter (frequency / heel-toe position).
     out.push_str(&format!(
         r##"<g id="treadle" transform="rotate({:.1} 90 102)"><ellipse cx="92" cy="169" rx="38" ry="5" fill="#000000" fill-opacity="0.35"/><rect x="48" y="39" width="84" height="126" rx="8" fill="#262932" stroke="#3f4454" stroke-width="1.5"/><line x1="58" y1="42" x2="122" y2="42" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1"/>"##,
@@ -365,8 +371,8 @@ mod tests {
             let svg = pedal_svg(id, true, &id.default_params());
             assert!(svg.starts_with("<svg "), "{id:?} missing <svg");
             assert!(svg.ends_with("</svg>"), "{id:?} missing closing tag");
-            assert!(svg.contains(r#"width="180""#));
-            assert!(svg.contains(r#"height="230""#));
+            assert!(svg.contains(r#"width="180.0""#));
+            assert!(svg.contains(r#"height="230.0""#));
             assert!(svg.contains(r#"viewBox="0 0 180.0 230.0""#));
             assert!(svg.contains(id.short_name()), "{id:?} missing title");
             assert!(!seen.contains(&svg), "{id:?} duplicates another pedal");
@@ -399,7 +405,10 @@ mod tests {
         let off = pedal_svg(PedalId::Delay, false, &PedalId::Delay.default_params());
         assert_ne!(on, off);
         assert!(on.contains(r##"fill="#ff3b30""##), "LED lit when active");
-        assert!(!off.contains(r##"fill="#ff3b30""##), "LED dark when bypassed");
+        assert!(
+            !off.contains(r##"fill="#ff3b30""##),
+            "LED dark when bypassed"
+        );
 
         let mut p = PedalId::Delay.default_params();
         let base = pedal_svg(PedalId::Delay, true, &p);

@@ -16,8 +16,8 @@
 //! of the two), so a hard-panned peak cannot shift the stereo image — which the
 //! old per-channel clip did.
 
-use crate::pedal::lin_to_db;
 use crate::core::oversample::Oversampler4;
+use crate::pedal::lin_to_db;
 
 /// Lookahead window, milliseconds. Long enough to open the gain before a
 /// transient reaches the output, short enough to be inaudible as latency.

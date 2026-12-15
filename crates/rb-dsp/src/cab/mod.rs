@@ -59,8 +59,7 @@ impl CabBank {
             fading: None,
             ramp: 1.0,
             ramp_step,
-            fade_preroll: (crate::core::conv::latency() as f32 + (0.00025 * sr).ceil())
-                * ramp_step,
+            fade_preroll: (crate::core::conv::latency() as f32 + (0.00025 * sr).ceil()) * ramp_step,
         };
         let (fs, q) = CabId::Marshall.speaker_load();
         bank.marshall.set_resonance(fs, q);
@@ -84,7 +83,14 @@ impl CabBank {
     }
 
     #[inline]
-    fn run(&mut self, model: CabId, sample: f32, mic_pos: f32, blend: f32, room: f32) -> (f32, f32) {
+    fn run(
+        &mut self,
+        model: CabId,
+        sample: f32,
+        mic_pos: f32,
+        blend: f32,
+        room: f32,
+    ) -> (f32, f32) {
         match model {
             CabId::Marshall | CabId::ExternalIr => {
                 self.marshall.process(sample, mic_pos, blend, room)
@@ -134,10 +140,7 @@ impl CabBank {
         let prev = self.run(old, sample, mic_pos, blend, room);
         let g = self.ramp.clamp(0.0, 1.0);
         self.ramp = (self.ramp + self.ramp_step).min(1.0);
-        (
-            prev.0 + (out.0 - prev.0) * g,
-            prev.1 + (out.1 - prev.1) * g,
-        )
+        (prev.0 + (out.0 - prev.0) * g, prev.1 + (out.1 - prev.1) * g)
     }
 }
 

@@ -83,7 +83,7 @@ get a clean Unicode/ASCII hardware fallback with identical layout and informatio
 | `P` | Preset browser: 7 factory presets, `↑/↓` select, `Enter` load, `s` save |
 | `T` | Tuner: chromatic note, cents needle, spectrum bars (from dry input) |
 | `C` | Input Calibration: pickup class, trim dB, live peak, start/stop measure |
-| `D` (device) / `F2` | Device Setup: input/output device, channel, sample rate, buffer |
+| `F2` | Device Setup: input/output device, channel, sample rate, buffer |
 | `A` | Add / toggle pedal on the board |
 | `K` or `?` | Help: full keymap |
 | `Esc` | Close overlay |
@@ -104,3 +104,6 @@ get a clean Unicode/ASCII hardware fallback with identical layout and informatio
 | `B` | Toggle Amp/Cab focus |
 | `-` `+` | Adjust selected control |
 | `Q` / `Ctrl+C` | Quit (clean shutdown) |
+| `Y` | Cycle theme Rust / Slate |
+| `E` | Export session mix to WAV (path prompt) |
+| `Ctrl+S` | Save current rig as a user preset (name prompt) |

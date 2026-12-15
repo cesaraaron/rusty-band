@@ -394,15 +394,8 @@ mod tests {
     const SR: f32 = 48_000.0;
 
     fn run(m: &mut Jcm800, peak: f32, gain: f32, n: usize) {
-        let knobs = super::super::standard_knobs(
-            rb_types::AmpId::Jcm800,
-            gain,
-            0.5,
-            0.5,
-            0.6,
-            0.5,
-            0.8,
-        );
+        let knobs =
+            super::super::standard_knobs(rb_types::AmpId::Jcm800, gain, 0.5, 0.5, 0.6, 0.5, 0.8);
         for i in 0..n {
             let x = (2.0 * std::f32::consts::PI * 110.0 * i as f32 / SR).sin() * peak;
             let _ = m.process(x, &knobs);

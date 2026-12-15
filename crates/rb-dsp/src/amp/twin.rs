@@ -4,9 +4,9 @@ use super::{
     sagged_rail, split_gain,
 };
 use crate::core::biquad::Biquad;
-use crate::pedal::{SpringReverb, Tremolo};
 use crate::core::oversample::Oversampler8;
 use crate::core::tonestack::{Components, ToneStack};
+use crate::pedal::{SpringReverb, Tremolo};
 
 /// Twin Twin Reverb (blackface AB763) front-panel controls (DSP order): Volume,
 /// Treble, Middle, Bass, Reverb, Speed, Intensity.

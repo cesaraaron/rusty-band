@@ -33,25 +33,25 @@ Update checkboxes only after the gate for that wave passes:
 - [x] S-DAW-2 `rb-daw`: `decode.rs` + `project.rs` (WAV/MP3/FLAC decode, `.rband` save/load)
 - [x] S-DAW-3 `rb-daw`: `export.rs` (offline bit-accurate WAV render)
 - [x] S-DAW-4 `rb-daw`: `presets.rs` (7 golden-era presets) + `controller.rs` (`StudioController`)
-- [ ] S-SVG-1 `rb-assets`: 7 amp SVG templates
-- [ ] S-SVG-2 `rb-assets`: 6 cab SVG templates
-- [ ] S-SVG-3 `rb-assets`: 12 pedal SVG templates
-- [ ] S-SVG-4 `rb-assets`: `renderer.rs` resvg + LRU cache
-- [ ] Gate: `cargo test -p rb-dsp -p rb-audio -p rb-daw -p rb-assets` green.
+- [x] S-SVG-1 `rb-assets`: 7 amp SVG templates
+- [x] S-SVG-2 `rb-assets`: 6 cab SVG templates
+- [x] S-SVG-3 `rb-assets`: 12 pedal SVG templates
+- [x] S-SVG-4 `rb-assets`: `renderer.rs` resvg + LRU cache
+- [x] Gate: `cargo test -p rb-dsp -p rb-audio -p rb-daw -p rb-assets` green.
 
 ## Ola 3 — Interfaz Terminal Rex (`rb-tui`) + Binario
 
-- [ ] S-UI-1 `theme.rs` + `widgets/hardware.rs` (Amp/Cab same height, realistic cab width, ASCII fallback)
-- [ ] S-UI-2 `views/top_bar.rs` + `app.rs` (transport bar, meters, key/mouse dispatcher)
-- [ ] S-UI-3 `views/studio.rs` (Timeline + Amp/Cab pair + pedal rail)
-- [ ] S-UI-4 `views/rig_focus.rs` (interactive signal flow + enlarged Amp/Cab)
-- [ ] S-UI-5 `views/mixer.rs` (vertical channel strips + Master)
-- [ ] S-UI-6 `overlays/` (Presets, Tuner, Calibration, Device Setup, Add Pedal, Help)
-- [ ] S-UI-7 `apps/rusty-band/src/main.rs` + `insta` golden snapshots
-- [ ] Gate: `cargo test --workspace` + `cargo insta test` green.
+- [x] S-UI-1 `theme.rs` + `widgets/hardware.rs` (Amp/Cab same height, realistic cab width, ASCII fallback)
+- [x] S-UI-2 `views/top_bar.rs` + `app.rs` (transport bar, meters, key/mouse dispatcher)
+- [x] S-UI-3 `views/studio.rs` (Timeline + Amp/Cab pair + pedal rail)
+- [x] S-UI-4 `views/rig_focus.rs` (interactive signal flow + enlarged Amp/Cab)
+- [x] S-UI-5 `views/mixer.rs` (vertical channel strips + Master)
+- [x] S-UI-6 `overlays/` (Presets, Tuner, Calibration, Device Setup, Add Pedal, Help)
+- [x] S-UI-7 `apps/rusty-band/src/main.rs` + `insta` golden snapshots
+- [x] Gate: `cargo test --workspace` + `cargo insta test` green.
 
 ## Ola 4 — Verificación, Benchmark y Polish
 
-- [ ] T4.1 Offline fidelity harness for 7 presets (finite, DC < -60 dB, TP <= -1.0 dBFS, 0.0 dB limiter GR with -6 dBFS backing)
-- [ ] T4.2 Real-time benchmark (64-sample block @ 48 kHz, < 20% CPU target in release)
-- [ ] T4.3 `cargo fmt --check`, clippy clean, `README.md` with Rex usage + keybindings.
+- [x] T4.1 Offline fidelity harness for 7 presets (finite, DC < -60 dB, TP <= -1.0 dBFS, 0.0 dB limiter GR with -6 dBFS backing)
+- [x] T4.2 Real-time benchmark (64-sample block @ 48 kHz, < 20% CPU target in release)
+- [x] T4.3 `cargo fmt --check`, clippy clean, `README.md` with Rex usage + keybindings.

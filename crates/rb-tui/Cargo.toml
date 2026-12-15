@@ -10,6 +10,7 @@ description = "Terminal UI (Rex / Kitty graphics) for rusty-band"
 rb-types.workspace = true
 rb-assets.workspace = true
 rb-daw.workspace = true
+rb-audio.workspace = true
 crossterm.workspace = true
 image.workspace = true
 ratatui.workspace = true

@@ -3,11 +3,11 @@
 //! stereo-linked lookahead limiter at `-1 dBFS`).
 
 use crate::session::Session;
-use rb_types::TrackKind;
 use anyhow::{Context, Result, bail};
 use rb_dsp::chain::DspChain;
 use rb_dsp::core::limiter::Limiter;
 use rb_dsp::core::mixer::stereo_balance;
+use rb_types::TrackKind;
 use rb_types::{MIX_HEADROOM, RigConfig};
 use std::path::{Path, PathBuf};
 
@@ -135,7 +135,9 @@ pub fn export_wav_with_options(
             }
             let Some(data) = &t.data else { continue };
             let start = session.start_frame(t);
-            let Some(idx) = f.checked_sub(start) else { continue };
+            let Some(idx) = f.checked_sub(start) else {
+                continue;
+            };
             if idx >= data.frames() as u64 {
                 continue;
             }
@@ -177,8 +179,7 @@ pub fn export_wav_with_options(
             .context("writing export sample")?;
     }
     writer.finalize().context("finalizing export WAV")?;
-    std::fs::rename(&tmp, dest)
-        .with_context(|| format!("committing export {}", dest.display()))?;
+    std::fs::rename(&tmp, dest).with_context(|| format!("committing export {}", dest.display()))?;
     let gr = limiter.take_gr_db();
     Ok(ExportReport {
         path: dest.to_path_buf(),

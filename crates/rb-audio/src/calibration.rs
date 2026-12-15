@@ -355,7 +355,8 @@ mod tests {
         let target = db_lin(12.0);
         for _ in 0..20 {
             let mut buf = vec![0.01f32; 4096];
-            let flags = condition_block(&mut buf, &mut state, &mut win, 480, target, false, |_| true);
+            let flags =
+                condition_block(&mut buf, &mut state, &mut win, 480, target, false, |_| true);
             assert!(!flags.clipped);
         }
         assert!((state.gain - target).abs() < 0.05);
@@ -384,9 +385,7 @@ mod tests {
             compute_calibration(&play, &noise, PickupClass::Humbucker, true, false),
             Err(CalError::Clipped)
         );
-        let silent: Vec<WindowStat> = (0..200)
-            .map(|_| WindowStat::default())
-            .collect();
+        let silent: Vec<WindowStat> = (0..200).map(|_| WindowStat::default()).collect();
         assert_eq!(
             compute_calibration(&silent, &noise, PickupClass::Humbucker, false, false),
             Err(CalError::NoSignal)

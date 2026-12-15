@@ -4,6 +4,7 @@
 pub mod controller;
 pub mod decode;
 pub mod export;
+pub mod fidelity;
 pub mod presets;
 pub mod project;
 pub mod session;
@@ -11,6 +12,7 @@ pub mod session;
 pub use controller::StudioController;
 pub use decode::{decode_audio, decode_wav_f32};
 pub use export::{ExportOptions, ExportReport, export_wav, export_wav_with_options};
+pub use fidelity::{FidelityReport, render_preset_report, run_fidelity_harness};
 pub use presets::{Preset, factory_presets, load_all_presets, save_user_preset};
 pub use project::{LoadedProject, load_project, save_project};
 pub use session::{Session, Track, TrackData, compute_peaks};
@@ -20,8 +22,8 @@ pub use rb_types;
 #[cfg(test)]
 mod controller_tests {
     use super::*;
-    use std::sync::atomic::Ordering::Relaxed;
     use rb_types::*;
+    use std::sync::atomic::Ordering::Relaxed;
 
     fn tmp(name: &str) -> std::path::PathBuf {
         std::env::temp_dir().join(format!("rb-daw-ctl-{}-{name}", std::process::id()))
@@ -33,17 +35,27 @@ mod controller_tests {
         let g0 = c.snapshot().rig_generation;
         c.handle(AppCommand::SetAmp(AmpId::Jcm800));
         assert_eq!(c.rig.amp, AmpId::Jcm800);
-        c.handle(AppCommand::SetAmpKnob { index: 0, value: 0.9 });
+        c.handle(AppCommand::SetAmpKnob {
+            index: 0,
+            value: 0.9,
+        });
         assert!((c.rig.amp_knobs[0] - 0.9).abs() < 1e-6);
         c.handle(AppCommand::SetCab(CabId::Wem));
         assert_eq!(c.rig.cab, CabId::Wem);
         let ts = StageId::Pedal(PedalId::TubeScreamer);
         c.handle(AppCommand::ToggleStage(ts));
         assert!(!c.rig.chain.slot(ts).unwrap().bypassed);
-        c.handle(AppCommand::SetStageParam { pedal: PedalId::TubeScreamer, index: 0, value: 0.8 });
+        c.handle(AppCommand::SetStageParam {
+            pedal: PedalId::TubeScreamer,
+            index: 0,
+            value: 0.8,
+        });
         assert!((c.rig.chain.slot(ts).unwrap().params[0] - 0.8).abs() < 1e-6);
         let before = c.rig.chain.find(ts).unwrap();
-        c.handle(AppCommand::MoveStage { stage: ts, delta: -1 });
+        c.handle(AppCommand::MoveStage {
+            stage: ts,
+            delta: -1,
+        });
         assert!(c.rig.chain.find(ts).unwrap() != before);
         let snap = c.snapshot();
         assert!(snap.rig_generation != g0);
@@ -58,7 +70,11 @@ mod controller_tests {
         assert_eq!(c.preset_name, "Pink Floyd Comfortably Numb");
         assert_eq!(c.rig.amp, AmpId::Hiwatt);
         assert_eq!(c.rig.cab, CabId::Wem);
-        let ts = c.rig.chain.find(StageId::Pedal(PedalId::TubeScreamer)).unwrap();
+        let ts = c
+            .rig
+            .chain
+            .find(StageId::Pedal(PedalId::TubeScreamer))
+            .unwrap();
         let fz = c.rig.chain.find(StageId::Pedal(PedalId::Fuzz)).unwrap();
         assert!(ts < fz);
         let snap = c.snapshot();
@@ -70,7 +86,10 @@ mod controller_tests {
         let mut c = StudioController::headless(48_000);
         c.handle(AppCommand::SetBpm(140));
         c.handle(AppCommand::Play);
-        c.handle(AppCommand::SetLoop { start_tick: 0, end_tick: 3840 });
+        c.handle(AppCommand::SetLoop {
+            start_tick: 0,
+            end_tick: 3840,
+        });
         c.handle(AppCommand::ToggleLoop);
         c.handle(AppCommand::SeekTicks(1920));
         c.handle(AppCommand::ToggleMetronome);
@@ -82,9 +101,18 @@ mod controller_tests {
         assert_eq!(snap.playhead_tick, 1920);
         assert!(snap.metronome);
         let id = c.session.tracks()[0].id;
-        c.handle(AppCommand::TrackGain { track: id, gain: 0.5 });
-        c.handle(AppCommand::TrackPan { track: id, pan: -0.4 });
-        c.handle(AppCommand::TrackMute { track: id, muted: true });
+        c.handle(AppCommand::TrackGain {
+            track: id,
+            gain: 0.5,
+        });
+        c.handle(AppCommand::TrackPan {
+            track: id,
+            pan: -0.4,
+        });
+        c.handle(AppCommand::TrackMute {
+            track: id,
+            muted: true,
+        });
         let s = c.snapshot();
         let t = s.tracks.iter().find(|t| t.id == id).unwrap();
         assert!((t.gain - 0.5).abs() < 1e-6);
@@ -124,7 +152,12 @@ mod controller_tests {
         let mut c2 = StudioController::headless(48_000);
         c2.load_project_file(&proj).unwrap();
         assert_eq!(c2.preset_name, "My Song");
-        assert!(c2.session.tracks().iter().any(|t| t.kind == TrackKind::Backing && t.frames() == 2400));
+        assert!(
+            c2.session
+                .tracks()
+                .iter()
+                .any(|t| t.kind == TrackKind::Backing && t.frames() == 2400)
+        );
         let _ = std::fs::remove_file(&wav);
         let _ = std::fs::remove_file(&out);
         let _ = std::fs::remove_dir_all(&proj);

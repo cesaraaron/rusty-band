@@ -252,9 +252,7 @@ impl StudioController {
             }
             Ok(Err(e)) => self.status = format!("Import failed: {e}"),
             Err(TryRecvError::Empty) => self.import_rx = Some(rx),
-            Err(TryRecvError::Disconnected) => {
-                self.status = "Import worker disconnected".into()
-            }
+            Err(TryRecvError::Disconnected) => self.status = "Import worker disconnected".into(),
         }
     }
 
@@ -303,19 +301,16 @@ impl StudioController {
         self.recording_target = Some(target);
         self.recording = true;
         self.capture_state.arm(generation);
-        let sent = self
-            .capture_tx
-            .as_ref()
-            .is_some_and(|cmd| {
-                cmd.send(CaptureCommand::Begin {
-                    generation,
-                    path,
-                    sample_rate: sr,
-                    result: tx,
-                    live,
-                })
-                .is_ok()
-            });
+        let sent = self.capture_tx.as_ref().is_some_and(|cmd| {
+            cmd.send(CaptureCommand::Begin {
+                generation,
+                path,
+                sample_rate: sr,
+                result: tx,
+                live,
+            })
+            .is_ok()
+        });
         if !sent {
             self.recording = false;
             self.capture_state.disarm();
@@ -349,7 +344,14 @@ impl StudioController {
                 if let Some(track) = res.track {
                     if let Some(id) = target {
                         let data = TrackData::from_stereo(track.l, track.r);
+                        let start_frame = self.capture_state.start_frame.load(Relaxed);
+                        let start_tick = frames_to_ticks(
+                            start_frame,
+                            self.session.bpm,
+                            self.session.sample_rate,
+                        );
                         self.session.set_track_data(id, Some(data));
+                        self.session.set_start_tick(id, start_tick);
                         self.install_track_into_engine(id);
                         self.status = format!("Recorded {} frames", res.frames);
                     }
@@ -628,7 +630,8 @@ impl StudioController {
                 if self.session.set_gain(track, gain)
                     && let Some(engine) = self.engine.as_mut()
                 {
-                    engine.set_track_gain(track, self.session.track(track).map_or(gain, |t| t.gain));
+                    engine
+                        .set_track_gain(track, self.session.track(track).map_or(gain, |t| t.gain));
                 }
             }
             AppCommand::TrackPan { track, pan } => {
@@ -722,9 +725,16 @@ impl StudioController {
                     });
                 }
             }
-            AppCommand::SetStageParam { pedal, index, value } => {
+            AppCommand::SetStageParam {
+                pedal,
+                index,
+                value,
+            } => {
                 if self.rig.chain.set_param(pedal, index, value) {
-                    let v = self.rig.chain.slot_mut(rb_types::StageId::Pedal(pedal))
+                    let v = self
+                        .rig
+                        .chain
+                        .slot_mut(rb_types::StageId::Pedal(pedal))
                         .map(|s| s.params[index])
                         .unwrap_or(value);
                     self.rig_generation.bump();
@@ -777,7 +787,11 @@ impl StudioController {
             AppCommand::NextPreset => self.step_preset(1),
             AppCommand::PrevPreset => self.step_preset(-1),
             AppCommand::SetInputTrim(db) => {
-                let v = if db.is_finite() { db.clamp(-24.0, 24.0) } else { 0.0 };
+                let v = if db.is_finite() {
+                    db.clamp(-24.0, 24.0)
+                } else {
+                    0.0
+                };
                 self.calibration.trim_db.store(v, Relaxed);
                 self.cal_snapshot.trim_db = v;
                 self.status = format!("Input trim {v:+.1} dB");

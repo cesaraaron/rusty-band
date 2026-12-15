@@ -2001,6 +2001,7 @@ dependencies = [
  "ratatui",
  "ratatui-image",
  "rb-assets",
+ "rb-audio",
  "rb-daw",
  "rb-types",
 ]

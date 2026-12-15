@@ -81,7 +81,6 @@ impl DcBlocker {
         self.last_out = if y.is_finite() { y } else { 0.0 };
         self.last_out
     }
-
 }
 
 /// Realtime guitar chain: 12 pedals + 7 amps bank + 6 cabs bank + master bus.
@@ -108,7 +107,11 @@ pub struct DspChain {
 impl DspChain {
     /// Build a chain at `sr` and snapshot the initial rig routing. Allocates.
     pub fn new(sr: f32, rig: &RigConfig) -> Self {
-        let sr = if sr.is_finite() && sr > 0.0 { sr } else { 48_000.0 };
+        let sr = if sr.is_finite() && sr > 0.0 {
+            sr
+        } else {
+            48_000.0
+        };
         let pedals: [Box<dyn PedalEffect>; 12] =
             std::array::from_fn(|i| build_pedal(PedalId::from_u8(i as u8), sr));
         let mut last_order = [0u8; STAGES];
@@ -226,12 +229,19 @@ impl DspChain {
                 let (l, r) = if rig.cab == rb_types::CabId::ExternalIr {
                     match self.ext_cab.as_mut() {
                         Some(ext) => ext.process(x, rig.mic_pos, rig.mic_blend, rig.mic_room),
-                        None => self.cab.process(rig.cab, x, rig.mic_pos, rig.mic_blend, rig.mic_room),
+                        None => {
+                            self.cab
+                                .process(rig.cab, x, rig.mic_pos, rig.mic_blend, rig.mic_room)
+                        }
                     }
                 } else {
-                    self.cab.process(rig.cab, x, rig.mic_pos, rig.mic_blend, rig.mic_room)
+                    self.cab
+                        .process(rig.cab, x, rig.mic_pos, rig.mic_blend, rig.mic_room)
                 };
-                Sig::Stereo(if l.is_finite() { l } else { 0.0 }, if r.is_finite() { r } else { 0.0 })
+                Sig::Stereo(
+                    if l.is_finite() { l } else { 0.0 },
+                    if r.is_finite() { r } else { 0.0 },
+                )
             }
             StageId::Pedal(id) => {
                 let (g, just_bypassed) = self.step_bypass(slot.stage, slot.bypassed);
@@ -406,10 +416,7 @@ mod tests {
             .slot_mut(StageId::Pedal(PedalId::TubeScreamer))
             .unwrap()
             .bypassed = false;
-        let start = r
-            .chain
-            .find(StageId::Pedal(PedalId::TubeScreamer))
-            .unwrap();
+        let start = r.chain.find(StageId::Pedal(PedalId::TubeScreamer)).unwrap();
         let cab = r.chain.find(StageId::Cab).unwrap();
         let mut moving = r.clone();
         for n in 0..8192 {

@@ -78,7 +78,8 @@ pub fn factory_presets() -> Vec<Preset> {
     // 1. AC/DC — Back in Black
     let mut p = base(AmpId::Plexi, CabId::Marshall);
     p.name = "AC/DC Back in Black".into();
-    p.description = Some("Cranked Plexi + Greenbacks with a low-drive TS bite, dry and immediate.".into());
+    p.description =
+        Some("Cranked Plexi + Greenbacks with a low-drive TS bite, dry and immediate.".into());
     p.tags = vec!["ac/dc".into(), "rhythm".into(), "hard rock".into()];
     p.year = Some(1980);
     knob(&mut p, "gain", 0.66);
@@ -87,8 +88,18 @@ pub fn factory_presets() -> Vec<Preset> {
     knob(&mut p, "treble", 0.60);
     knob(&mut p, "presence", 0.52);
     cab(&mut p, 0.54, 0.20, 0.10);
-    pedal(&mut p, PedalId::NoiseGate, true, &[("threshold", 0.08), ("release", 0.45)]);
-    pedal(&mut p, PedalId::TubeScreamer, true, &[("drive", 0.12), ("tone", 0.58), ("level", 0.55)]);
+    pedal(
+        &mut p,
+        PedalId::NoiseGate,
+        true,
+        &[("threshold", 0.08), ("release", 0.45)],
+    );
+    pedal(
+        &mut p,
+        PedalId::TubeScreamer,
+        true,
+        &[("drive", 0.12), ("tone", 0.58), ("level", 0.55)],
+    );
     pedal(&mut p, PedalId::Reverb, false, &[("mix", 0.0)]);
     master(&mut p, 1.0, 0.55);
     out.push(p);
@@ -96,7 +107,10 @@ pub fn factory_presets() -> Vec<Preset> {
     // 2. Pink Floyd — Comfortably Numb
     let mut p = base(AmpId::Hiwatt, CabId::Wem);
     p.name = "Pink Floyd Comfortably Numb".into();
-    p.description = Some("TS before Big Muff into a Hiwatt DR103 and WEM 4x12, chorus, digital delay and hall.".into());
+    p.description = Some(
+        "TS before Big Muff into a Hiwatt DR103 and WEM 4x12, chorus, digital delay and hall."
+            .into(),
+    );
     p.tags = vec!["pink floyd".into(), "lead".into(), "classic rock".into()];
     p.year = Some(1979);
     knob(&mut p, "gain", 0.48);
@@ -106,38 +120,113 @@ pub fn factory_presets() -> Vec<Preset> {
     knob(&mut p, "presence", 0.56);
     knob(&mut p, "master", 0.50);
     cab(&mut p, 0.52, 0.22, 0.22);
-    pedal(&mut p, PedalId::NoiseGate, true, &[("threshold", 0.14), ("release", 0.50)]);
-    pedal(&mut p, PedalId::Compressor, true, &[("sustain", 0.38), ("attack", 0.42), ("level", 0.52)]);
-    pedal(&mut p, PedalId::Fuzz, true, &[("fuzz", 0.30), ("tone", 0.60), ("level", 0.45), ("type", 0.0), ("model", 0.0)]);
-    pedal(&mut p, PedalId::TubeScreamer, true, &[("drive", 0.10), ("tone", 0.50), ("level", 0.35)]);
-    pedal(&mut p, PedalId::Chorus, true, &[("rate", 0.45), ("depth", 0.50), ("mix", 0.12)]);
-    pedal(&mut p, PedalId::Delay, true, &[("time", 0.90), ("feedback", 0.30), ("mix", 0.17), ("type", 0.0)]);
-    pedal(&mut p, PedalId::Reverb, true, &[("room", 0.55), ("damp", 0.48), ("mix", 0.12)]);
+    pedal(
+        &mut p,
+        PedalId::NoiseGate,
+        true,
+        &[("threshold", 0.14), ("release", 0.50)],
+    );
+    pedal(
+        &mut p,
+        PedalId::Compressor,
+        true,
+        &[("sustain", 0.38), ("attack", 0.42), ("level", 0.52)],
+    );
+    pedal(
+        &mut p,
+        PedalId::Fuzz,
+        true,
+        &[
+            ("fuzz", 0.30),
+            ("tone", 0.60),
+            ("level", 0.45),
+            ("type", 0.0),
+            ("model", 0.0),
+        ],
+    );
+    pedal(
+        &mut p,
+        PedalId::TubeScreamer,
+        true,
+        &[("drive", 0.10), ("tone", 0.50), ("level", 0.35)],
+    );
+    pedal(
+        &mut p,
+        PedalId::Chorus,
+        true,
+        &[("rate", 0.45), ("depth", 0.50), ("mix", 0.12)],
+    );
+    pedal(
+        &mut p,
+        PedalId::Delay,
+        true,
+        &[
+            ("time", 0.90),
+            ("feedback", 0.30),
+            ("mix", 0.17),
+            ("type", 0.0),
+        ],
+    );
+    pedal(
+        &mut p,
+        PedalId::Reverb,
+        true,
+        &[("room", 0.55), ("damp", 0.48), ("mix", 0.12)],
+    );
     // TS before Muff
-    p.rig.chain.move_stage(StageId::Pedal(PedalId::TubeScreamer), -1);
+    p.rig
+        .chain
+        .move_stage(StageId::Pedal(PedalId::TubeScreamer), -1);
     master(&mut p, 1.0, 0.50);
     out.push(p);
 
     // 3. Led Zeppelin — Stairway
     let mut p = base(AmpId::Supro, CabId::Supro);
     p.name = "Led Zeppelin Stairway".into();
-    p.description = Some("Small Supro combo pushed into a boxy 1x10 with a short slap and damped room.".into());
+    p.description =
+        Some("Small Supro combo pushed into a boxy 1x10 with a short slap and damped room.".into());
     p.tags = vec!["led zeppelin".into(), "lead".into(), "classic rock".into()];
     p.year = Some(1971);
     knob(&mut p, "gain", 1.0);
     knob(&mut p, "treble", 0.60);
     cab(&mut p, 0.50, 0.20, 0.22);
-    pedal(&mut p, PedalId::NoiseGate, true, &[("threshold", 0.12), ("release", 0.36)]);
-    pedal(&mut p, PedalId::TubeScreamer, true, &[("drive", 0.18), ("tone", 0.58), ("level", 0.66)]);
-    pedal(&mut p, PedalId::Delay, true, &[("time", 0.26), ("feedback", 0.18), ("mix", 0.14), ("type", 0.0)]);
-    pedal(&mut p, PedalId::Reverb, true, &[("room", 0.38), ("damp", 0.52), ("mix", 0.14)]);
+    pedal(
+        &mut p,
+        PedalId::NoiseGate,
+        true,
+        &[("threshold", 0.12), ("release", 0.36)],
+    );
+    pedal(
+        &mut p,
+        PedalId::TubeScreamer,
+        true,
+        &[("drive", 0.18), ("tone", 0.58), ("level", 0.66)],
+    );
+    pedal(
+        &mut p,
+        PedalId::Delay,
+        true,
+        &[
+            ("time", 0.26),
+            ("feedback", 0.18),
+            ("mix", 0.14),
+            ("type", 0.0),
+        ],
+    );
+    pedal(
+        &mut p,
+        PedalId::Reverb,
+        true,
+        &[("room", 0.38), ("damp", 0.52), ("mix", 0.14)],
+    );
     master(&mut p, 1.0, 0.50);
     out.push(p);
 
     // 4. Guns N' Roses — Sweet Child O' Mine
     let mut p = base(AmpId::Jcm800, CabId::Marshall);
     p.name = "Guns N' Roses Sweet Child".into();
-    p.description = Some("Hot-rodded JCM800 rhythm and lead crunch with a TS mid boost and room.".into());
+    p.description =
+        Some("Hot-rodded JCM800 rhythm and lead crunch with a TS mid boost and room.".into());
     p.tags = vec!["guns n roses".into(), "hard rock".into(), "lead".into()];
     p.year = Some(1987);
     knob(&mut p, "gain", 0.82);
@@ -147,10 +236,35 @@ pub fn factory_presets() -> Vec<Preset> {
     knob(&mut p, "presence", 0.55);
     knob(&mut p, "master", 0.55);
     cab(&mut p, 0.50, 0.25, 0.15);
-    pedal(&mut p, PedalId::NoiseGate, true, &[("threshold", 0.10), ("release", 0.40)]);
-    pedal(&mut p, PedalId::TubeScreamer, true, &[("drive", 0.25), ("tone", 0.62), ("level", 0.60)]);
-    pedal(&mut p, PedalId::Delay, true, &[("time", 0.25), ("feedback", 0.22), ("mix", 0.10), ("type", 0.0)]);
-    pedal(&mut p, PedalId::Reverb, true, &[("room", 0.45), ("damp", 0.50), ("mix", 0.12)]);
+    pedal(
+        &mut p,
+        PedalId::NoiseGate,
+        true,
+        &[("threshold", 0.10), ("release", 0.40)],
+    );
+    pedal(
+        &mut p,
+        PedalId::TubeScreamer,
+        true,
+        &[("drive", 0.25), ("tone", 0.62), ("level", 0.60)],
+    );
+    pedal(
+        &mut p,
+        PedalId::Delay,
+        true,
+        &[
+            ("time", 0.25),
+            ("feedback", 0.22),
+            ("mix", 0.10),
+            ("type", 0.0),
+        ],
+    );
+    pedal(
+        &mut p,
+        PedalId::Reverb,
+        true,
+        &[("room", 0.45), ("damp", 0.50), ("mix", 0.12)],
+    );
     master(&mut p, 1.0, 0.52);
     out.push(p);
 
@@ -166,17 +280,49 @@ pub fn factory_presets() -> Vec<Preset> {
     knob(&mut p, "treble", 0.72);
     knob(&mut p, "presence", 0.60);
     cab(&mut p, 0.55, 0.30, 0.12);
-    pedal(&mut p, PedalId::TubeScreamer, true, &[("drive", 0.20), ("tone", 0.55), ("level", 0.50)]);
-    pedal(&mut p, PedalId::Phaser, true, &[("rate", 0.25), ("depth", 0.55), ("feedback", 0.35), ("mix", 0.50), ("type", 0.0)]);
-    pedal(&mut p, PedalId::Delay, true, &[("time", 0.35), ("feedback", 0.30), ("mix", 0.20), ("type", 0.0)]);
-    pedal(&mut p, PedalId::Reverb, true, &[("room", 0.50), ("damp", 0.40), ("mix", 0.15)]);
+    pedal(
+        &mut p,
+        PedalId::TubeScreamer,
+        true,
+        &[("drive", 0.20), ("tone", 0.55), ("level", 0.50)],
+    );
+    pedal(
+        &mut p,
+        PedalId::Phaser,
+        true,
+        &[
+            ("rate", 0.25),
+            ("depth", 0.55),
+            ("feedback", 0.35),
+            ("mix", 0.50),
+            ("type", 0.0),
+        ],
+    );
+    pedal(
+        &mut p,
+        PedalId::Delay,
+        true,
+        &[
+            ("time", 0.35),
+            ("feedback", 0.30),
+            ("mix", 0.20),
+            ("type", 0.0),
+        ],
+    );
+    pedal(
+        &mut p,
+        PedalId::Reverb,
+        true,
+        &[("room", 0.50), ("damp", 0.40), ("mix", 0.15)],
+    );
     master(&mut p, 1.0, 0.55);
     out.push(p);
 
     // 6. The Beatles — Abbey Road
     let mut p = base(AmpId::Vox, CabId::Vox);
     p.name = "The Beatles Abbey Road".into();
-    p.description = Some("Chimey AC30 top boost with gentle compression, chorus and a warm plate.".into());
+    p.description =
+        Some("Chimey AC30 top boost with gentle compression, chorus and a warm plate.".into());
     p.tags = vec!["the beatles".into(), "clean".into(), "classic rock".into()];
     p.year = Some(1969);
     knob(&mut p, "gain", 0.65);
@@ -184,25 +330,72 @@ pub fn factory_presets() -> Vec<Preset> {
     knob(&mut p, "treble", 0.68);
     knob(&mut p, "cut", 0.35);
     cab(&mut p, 0.45, 0.40, 0.20);
-    pedal(&mut p, PedalId::Compressor, true, &[("sustain", 0.45), ("attack", 0.35), ("level", 0.55), ("voice", 0.0)]);
-    pedal(&mut p, PedalId::Chorus, true, &[("rate", 0.25), ("depth", 0.45), ("mix", 0.35)]);
-    pedal(&mut p, PedalId::Reverb, true, &[("room", 0.42), ("damp", 0.50), ("mix", 0.18)]);
+    pedal(
+        &mut p,
+        PedalId::Compressor,
+        true,
+        &[
+            ("sustain", 0.45),
+            ("attack", 0.35),
+            ("level", 0.55),
+            ("voice", 0.0),
+        ],
+    );
+    pedal(
+        &mut p,
+        PedalId::Chorus,
+        true,
+        &[("rate", 0.25), ("depth", 0.45), ("mix", 0.35)],
+    );
+    pedal(
+        &mut p,
+        PedalId::Reverb,
+        true,
+        &[("room", 0.42), ("damp", 0.50), ("mix", 0.18)],
+    );
     master(&mut p, 1.0, 0.50);
     out.push(p);
 
     // 7. Eagles — Hotel California
     let mut p = base(AmpId::Tweed, CabId::Tweed);
     p.name = "Eagles Hotel California".into();
-    p.description = Some("Cranked Tweed Deluxe lead tone with a low-drive bite, 200 ms echo and warm hall.".into());
+    p.description = Some(
+        "Cranked Tweed Deluxe lead tone with a low-drive bite, 200 ms echo and warm hall.".into(),
+    );
     p.tags = vec!["eagles".into(), "lead".into(), "classic rock".into()];
     p.year = Some(1976);
     knob(&mut p, "gain", 0.82);
     knob(&mut p, "treble", 0.62);
     cab(&mut p, 0.48, 0.30, 0.28);
-    pedal(&mut p, PedalId::NoiseGate, true, &[("threshold", 0.14), ("release", 0.42)]);
-    pedal(&mut p, PedalId::TubeScreamer, true, &[("drive", 0.18), ("tone", 0.56), ("level", 0.70)]);
-    pedal(&mut p, PedalId::Delay, true, &[("time", 0.40), ("feedback", 0.28), ("mix", 0.18), ("type", 0.0)]);
-    pedal(&mut p, PedalId::Reverb, true, &[("room", 0.47), ("damp", 0.55), ("mix", 0.20)]);
+    pedal(
+        &mut p,
+        PedalId::NoiseGate,
+        true,
+        &[("threshold", 0.14), ("release", 0.42)],
+    );
+    pedal(
+        &mut p,
+        PedalId::TubeScreamer,
+        true,
+        &[("drive", 0.18), ("tone", 0.56), ("level", 0.70)],
+    );
+    pedal(
+        &mut p,
+        PedalId::Delay,
+        true,
+        &[
+            ("time", 0.40),
+            ("feedback", 0.28),
+            ("mix", 0.18),
+            ("type", 0.0),
+        ],
+    );
+    pedal(
+        &mut p,
+        PedalId::Reverb,
+        true,
+        &[("room", 0.47), ("damp", 0.55), ("mix", 0.20)],
+    );
     master(&mut p, 1.0, 0.50);
     out.push(p);
 
@@ -219,7 +412,13 @@ pub fn presets_root() -> Option<PathBuf> {
 fn sanitize_file_name(name: &str) -> String {
     let mut s: String = name
         .chars()
-        .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' })
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
         .collect();
     while s.contains("__") {
         s = s.replace("__", "_");
@@ -295,14 +494,22 @@ mod tests {
             assert_eq!(rig.chain.slots.len(), 14, "{}", p.name);
             assert!(rig.chain.is_active(StageId::Amp) || rig.chain.find(StageId::Amp).is_some());
             assert!(rig.chain.find(StageId::Cab).is_some());
-            assert!(rig.chain.slots.iter().all(|s| s.params.iter().all(|v| v.is_finite())));
+            assert!(
+                rig.chain
+                    .slots
+                    .iter()
+                    .all(|s| s.params.iter().all(|v| v.is_finite()))
+            );
         }
     }
 
     #[test]
     fn comfortably_numb_has_ts_before_fuzz() {
         let presets = factory_presets();
-        let p = presets.iter().find(|p| p.name.contains("Comfortably")).unwrap();
+        let p = presets
+            .iter()
+            .find(|p| p.name.contains("Comfortably"))
+            .unwrap();
         let ts = p
             .rig
             .chain

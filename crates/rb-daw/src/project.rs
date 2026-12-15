@@ -239,7 +239,9 @@ mod tests {
         let gid = s.tracks()[0].id;
         s.set_track_data(
             gid,
-            Some(TrackData::from_mono((0..500).map(|i| i as f32 / 500.0).collect())),
+            Some(TrackData::from_mono(
+                (0..500).map(|i| i as f32 / 500.0).collect(),
+            )),
         );
         s.set_gain(gid, 0.75);
         s.set_pan(gid, -0.2);

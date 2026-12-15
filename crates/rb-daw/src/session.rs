@@ -346,7 +346,11 @@ impl Session {
 
     /// Effective linear gain for mixing (0 when muted by mute/solo).
     pub fn effective_gain(&self, track: &Track) -> f32 {
-        if self.is_audible(track) { track.gain } else { 0.0 }
+        if self.is_audible(track) {
+            track.gain
+        } else {
+            0.0
+        }
     }
 
     pub fn set_bpm(&mut self, bpm: u32) {

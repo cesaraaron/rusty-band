@@ -94,8 +94,8 @@ pub fn decode_audio(path: impl AsRef<Path>, target_sr: u32) -> Result<TrackData>
 /// Decode a mono or stereo 32-bit float WAV written by capture/project save.
 pub fn decode_wav_f32(path: impl AsRef<Path>) -> Result<TrackData> {
     let path = path.as_ref();
-    let mut reader = hound::WavReader::open(path)
-        .with_context(|| format!("opening WAV {}", path.display()))?;
+    let mut reader =
+        hound::WavReader::open(path).with_context(|| format!("opening WAV {}", path.display()))?;
     let spec = reader.spec();
     let channels = spec.channels.max(1) as usize;
     let samples: Vec<f32> = match spec.sample_format {

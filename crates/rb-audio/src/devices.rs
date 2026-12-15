@@ -109,20 +109,17 @@ pub(crate) fn negotiate_configs(
     let out_sup = match out_default {
         Some(d) if d.sample_rate() == in_sr => d,
         _ => {
-            let chosen = output
-                .supported_output_configs()
-                .ok()
-                .and_then(|configs| {
-                    configs
-                        .filter(|r| r.min_sample_rate() <= in_sr && r.max_sample_rate() >= in_sr)
-                        .max_by_key(|r| {
-                            (
-                                Some(r.channels()) == preferred_channels,
-                                format_rank(r.sample_format()),
-                                r.channels(),
-                            )
-                        })
-                });
+            let chosen = output.supported_output_configs().ok().and_then(|configs| {
+                configs
+                    .filter(|r| r.min_sample_rate() <= in_sr && r.max_sample_rate() >= in_sr)
+                    .max_by_key(|r| {
+                        (
+                            Some(r.channels()) == preferred_channels,
+                            format_rank(r.sample_format()),
+                            r.channels(),
+                        )
+                    })
+            });
             match chosen {
                 Some(range) => range.with_sample_rate(in_sr),
                 None => {
@@ -147,7 +144,10 @@ pub(crate) fn negotiate_configs(
 pub const REQUESTED_BUFFER_FRAMES: u32 = 64;
 
 /// Returns a copy of `cfg` with a replaced buffer size.
-pub(crate) fn with_buffer(cfg: &cpal::StreamConfig, buffer_size: cpal::BufferSize) -> cpal::StreamConfig {
+pub(crate) fn with_buffer(
+    cfg: &cpal::StreamConfig,
+    buffer_size: cpal::BufferSize,
+) -> cpal::StreamConfig {
     cpal::StreamConfig {
         buffer_size,
         ..*cfg

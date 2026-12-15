@@ -405,8 +405,16 @@ mod tests {
     #[test]
     fn stopped_is_silent_and_does_not_advance() {
         let mut v = PlayerVoice::new(48_000.0);
-        v.install(TrackId(1), TrackKind::Backing, ramp_track(100), 1.0, false, 0.0, false)
-            .unwrap();
+        v.install(
+            TrackId(1),
+            TrackKind::Backing,
+            ramp_track(100),
+            1.0,
+            false,
+            0.0,
+            false,
+        )
+        .unwrap();
         let t = Transport::default();
         for _ in 0..10 {
             let f = v.next_frame(&t);
@@ -418,8 +426,16 @@ mod tests {
     #[test]
     fn seek_and_loop_work() {
         let mut v = PlayerVoice::new(48_000.0);
-        v.install(TrackId(1), TrackKind::Backing, ramp_track(100), 1.0, false, 0.0, false)
-            .unwrap();
+        v.install(
+            TrackId(1),
+            TrackKind::Backing,
+            ramp_track(100),
+            1.0,
+            false,
+            0.0,
+            false,
+        )
+        .unwrap();
         let t = Transport {
             playing: true,
             seek: Some(10),
@@ -442,10 +458,26 @@ mod tests {
     #[test]
     fn mute_solo_gain_and_pan_behave() {
         let mut v = PlayerVoice::new(48_000.0);
-        v.install(TrackId(1), TrackKind::Backing, flat_track(50_000, 1.0), 1.0, false, 0.0, false)
-            .unwrap();
-        v.install(TrackId(2), TrackKind::Backing, flat_track(50_000, 1.0), 1.0, false, 0.0, false)
-            .unwrap();
+        v.install(
+            TrackId(1),
+            TrackKind::Backing,
+            flat_track(50_000, 1.0),
+            1.0,
+            false,
+            0.0,
+            false,
+        )
+        .unwrap();
+        v.install(
+            TrackId(2),
+            TrackKind::Backing,
+            flat_track(50_000, 1.0),
+            1.0,
+            false,
+            0.0,
+            false,
+        )
+        .unwrap();
         assert!(v.set_muted(TrackId(2), true));
         let t = Transport {
             playing: true,
@@ -505,8 +537,16 @@ mod tests {
     #[test]
     fn guitar_take_feeds_take_bus_and_remove_returns_slot() {
         let mut v = PlayerVoice::new(48_000.0);
-        v.install(TrackId(5), TrackKind::Guitar, flat_track(100, 0.5), 1.0, false, 0.0, false)
-            .unwrap();
+        v.install(
+            TrackId(5),
+            TrackKind::Guitar,
+            flat_track(100, 0.5),
+            1.0,
+            false,
+            0.0,
+            false,
+        )
+        .unwrap();
         let t = Transport {
             playing: true,
             ..Transport::default()

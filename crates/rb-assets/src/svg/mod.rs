@@ -75,14 +75,7 @@ pub(crate) fn svg_open(w: f32, h: f32, defs: &str) -> String {
 }
 
 /// Bold sans-serif label centered/anchored at `(x, y)`.
-pub(crate) fn text(
-    x: f32,
-    y: f32,
-    size: f32,
-    fill: &str,
-    anchor: &str,
-    content: &str,
-) -> String {
+pub(crate) fn text(x: f32, y: f32, size: f32, fill: &str, anchor: &str, content: &str) -> String {
     format!(
         r#"<text x="{}" y="{}" font-family="{FONT}" font-size="{}" font-weight="700" fill="{fill}" text-anchor="{anchor}">{}</text>"#,
         f1(x),
@@ -113,14 +106,7 @@ pub(crate) fn text_ls(
 }
 
 /// Bold monospace numeric readout.
-pub(crate) fn mono(
-    x: f32,
-    y: f32,
-    size: f32,
-    fill: &str,
-    anchor: &str,
-    content: &str,
-) -> String {
+pub(crate) fn mono(x: f32, y: f32, size: f32, fill: &str, anchor: &str, content: &str) -> String {
     format!(
         r#"<text x="{}" y="{}" font-family="{MONO}" font-size="{}" font-weight="700" fill="{fill}" text-anchor="{anchor}">{}</text>"#,
         f1(x),
@@ -155,7 +141,7 @@ pub(crate) fn knob(cx: f32, cy: f32, r: f32, value: f32, look: &KnobLook<'_>) ->
         let r0 = r + 2.0;
         let r1 = r + 4.5;
         s.push_str(&format!(
-            r##"<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{}" stroke-opacity="0.55" stroke-width="1.3" stroke-linecap="round"/>"###,
+            r##"<line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{}" stroke-opacity="0.55" stroke-width="1.3" stroke-linecap="round"/>"##,
             f1(cx + dx * r0),
             f1(cy + dy * r0),
             f1(cx + dx * r1),
@@ -165,7 +151,7 @@ pub(crate) fn knob(cx: f32, cy: f32, r: f32, value: f32, look: &KnobLook<'_>) ->
     }
     if look.highlight {
         s.push_str(&format!(
-            r##"<circle cx="{}" cy="{}" r="{}" fill="none" stroke="{ACCENT}" stroke-opacity="0.35" stroke-width="5"/>"###,
+            r##"<circle cx="{}" cy="{}" r="{}" fill="none" stroke="{ACCENT}" stroke-opacity="0.35" stroke-width="5"/>"##,
             f1(cx),
             f1(cy),
             f1(r + 1.5)
@@ -174,20 +160,20 @@ pub(crate) fn knob(cx: f32, cy: f32, r: f32, value: f32, look: &KnobLook<'_>) ->
     let ring = if look.highlight { ACCENT } else { "#2c303c" };
     let ring_w = if look.highlight { 2.6 } else { 1.6 };
     s.push_str(&format!(
-        r##"<circle cx="{}" cy="{}" r="{}" fill="##14161c" stroke="{ring}" stroke-width="{ring_w}"/>"###,
+        r##"<circle cx="{}" cy="{}" r="{}" fill="#14161c" stroke="{ring}" stroke-width="{ring_w}"/>"##,
         f1(cx),
         f1(cy),
         f1(r)
     ));
     s.push_str(&format!(
-        r##"<circle cx="{}" cy="{}" r="{}" fill="##20232d" stroke="##62687a" stroke-width="1"/>"###,
+        r##"<circle cx="{}" cy="{}" r="{}" fill="#20232d" stroke="#62687a" stroke-width="1"/>"##,
         f1(cx),
         f1(cy),
         f1(r * 0.7)
     ));
     let pw = (r * 0.16).clamp(2.0, 4.0);
     s.push_str(&format!(
-        r##"<g transform="rotate({:.1} {} {})"><line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{}" stroke-width="{}" stroke-linecap="round"/></g>"###,
+        r##"<g transform="rotate({:.1} {} {})"><line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{}" stroke-width="{}" stroke-linecap="round"/></g>"##,
         angle,
         f1(cx),
         f1(cy),
@@ -206,34 +192,34 @@ pub(crate) fn jewel(cx: f32, cy: f32, r: f32, on: bool, color: &str) -> String {
     let mut s = String::with_capacity(400);
     if on {
         s.push_str(&format!(
-            r##"<circle cx="{}" cy="{}" r="{}" fill="{color}" fill-opacity="0.30"/>"###,
+            r##"<circle cx="{}" cy="{}" r="{}" fill="{color}" fill-opacity="0.30"/>"##,
             f1(cx),
             f1(cy),
             f1(r * 2.4)
         ));
         s.push_str(&format!(
-            r##"<circle cx="{}" cy="{}" r="{}" fill="{color}" fill-opacity="0.50"/>"###,
+            r##"<circle cx="{}" cy="{}" r="{}" fill="{color}" fill-opacity="0.50"/>"##,
             f1(cx),
             f1(cy),
             f1(r * 1.45)
         ));
     }
     s.push_str(&format!(
-        r##"<circle cx="{}" cy="{}" r="{}" fill="##1b1d24" stroke="##0b0c0f" stroke-width="2"/>"###,
+        r##"<circle cx="{}" cy="{}" r="{}" fill="#1b1d24" stroke="#0b0c0f" stroke-width="2"/>"##,
         f1(cx),
         f1(cy),
         f1(r + 1.8)
     ));
     let lens = if on { color } else { "#3a2024" };
     s.push_str(&format!(
-        r##"<circle cx="{}" cy="{}" r="{}" fill="{lens}" stroke="##000000" stroke-opacity="0.5" stroke-width="1"/>"###,
+        r##"<circle cx="{}" cy="{}" r="{}" fill="{lens}" stroke="#000000" stroke-opacity="0.5" stroke-width="1"/>"##,
         f1(cx),
         f1(cy),
         f1(r)
     ));
     if on {
         s.push_str(&format!(
-            r##"<circle cx="{}" cy="{}" r="{}" fill="##ffffff" fill-opacity="0.65"/>"###,
+            r##"<circle cx="{}" cy="{}" r="{}" fill="#ffffff" fill-opacity="0.65"/>"##,
             f1(cx - r * 0.3),
             f1(cy - r * 0.3),
             f1(r * 0.28)
@@ -247,9 +233,9 @@ pub(crate) fn toggle(x: f32, y: f32, caption: &str, on: bool, caption_fill: &str
     let lever_y = if on { y + 3.0 } else { y + 9.0 };
     format!(
         concat!(
-            r##"<rect x="{}" y="{}" width="12" height="22" rx="2" fill="##181a1f" stroke="##444a57" stroke-width="1"/>"###,
-            r##"<rect x="{}" y="{}" width="8" height="8" rx="1" fill="{}"/>"###,
-            r##"<text x="{}" y="{}" font-family="{FONT}" font-size="7.5" font-weight="700" fill="{caption_fill}" text-anchor="middle">{}</text>"##
+            r##"<rect x="{}" y="{}" width="12" height="22" rx="2" fill="#181a1f" stroke="#444a57" stroke-width="1"/>"##,
+            r##"<rect x="{}" y="{}" width="8" height="8" rx="1" fill="{}"/>"##,
+            r##"<text x="{}" y="{}" font-family="{}" font-size="7.5" font-weight="700" fill="{}" text-anchor="middle">{}</text>"##
         ),
         f1(x),
         f1(y),
@@ -258,6 +244,8 @@ pub(crate) fn toggle(x: f32, y: f32, caption: &str, on: bool, caption_fill: &str
         if on { "#c8cdd6" } else { "#6b7280" },
         f1(x + 6.0),
         f1(y + 35.0),
+        FONT,
+        caption_fill,
         esc(caption)
     )
 }
@@ -285,6 +273,6 @@ mod tests {
     fn svg_open_paints_opaque_background() {
         let s = svg_open(100.0, 50.0, "");
         assert!(s.contains(r#"viewBox="0 0 100.0 50.0""#));
-        assert!(s.contains(r#"fill="#0b0c0f""#));
+        assert!(s.contains(r##"fill="#0b0c0f""##));
     }
 }

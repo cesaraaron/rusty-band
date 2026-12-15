@@ -2,9 +2,7 @@
 //! state with lock-free command rings, capture/tuner workers and exposes a
 //! control-thread API used by `rb-daw::StudioController`.
 
-use crate::calibration::{
-    CAL_RING_CAPACITY, InputCalibration, WindowStat,
-};
+use crate::calibration::{CAL_RING_CAPACITY, InputCalibration, WindowStat};
 use crate::callback::{
     InputState, InputWiring, RigPatch, SharedLevels, SharedTransport, TrackCommand,
     apply_rig_patch, stage_to_u8,
@@ -194,7 +192,10 @@ impl AudioEngine {
             None => {
                 let fallback = &inputs.first().ok_or_else(|| anyhow!("no input devices"))?.0;
                 if let Some(d) = host.default_input_device() {
-                    let name = d.description().map(|x| x.name().to_owned()).unwrap_or_default();
+                    let name = d
+                        .description()
+                        .map(|x| x.name().to_owned())
+                        .unwrap_or_default();
                     inputs
                         .iter()
                         .find(|(_, info)| info.name == name)
@@ -212,9 +213,15 @@ impl AudioEngine {
                 .map(|(d, _)| d)
                 .ok_or_else(|| anyhow!("output device '{name}' not found"))?,
             None => {
-                let fallback = &outputs.first().ok_or_else(|| anyhow!("no output devices"))?.0;
+                let fallback = &outputs
+                    .first()
+                    .ok_or_else(|| anyhow!("no output devices"))?
+                    .0;
                 if let Some(d) = host.default_output_device() {
-                    let name = d.description().map(|x| x.name().to_owned()).unwrap_or_default();
+                    let name = d
+                        .description()
+                        .map(|x| x.name().to_owned())
+                        .unwrap_or_default();
                     outputs
                         .iter()
                         .find(|(_, n)| *n == name)
@@ -278,17 +285,14 @@ impl AudioEngine {
                 .saturating_mul(2))
             .max(4096);
             let (mut out_tx, out_rx) = RingBuffer::<f32>::new(ring_samples);
-            let prefill = ((sr * RING_PREFILL_MS / 1000.0).round() as usize)
-                * out_channels;
+            let prefill = ((sr * RING_PREFILL_MS / 1000.0).round() as usize) * out_channels;
             for _ in 0..prefill.min(ring_samples / 2) {
                 let _ = out_tx.push(0.0);
             }
             let (rig_tx, rig_rx) = RingBuffer::<RigPatch>::new(RIG_QUEUE_CAP);
             let (track_tx, track_rx) = RingBuffer::<TrackCommand>::new(TRACK_QUEUE_CAP);
-            let (track_drop_tx, track_drop_rx) =
-                RingBuffer::<PlayerTrack>::new(TRACK_QUEUE_CAP);
-            let (ir_tx, ir_rx) =
-                RingBuffer::<Option<Box<ExternalIrCab>>>::new(IR_QUEUE_CAP);
+            let (track_drop_tx, track_drop_rx) = RingBuffer::<PlayerTrack>::new(TRACK_QUEUE_CAP);
+            let (ir_tx, ir_rx) = RingBuffer::<Option<Box<ExternalIrCab>>>::new(IR_QUEUE_CAP);
             let (ir_drop_tx, ir_drop_rx) = RingBuffer::<Box<ExternalIrCab>>::new(IR_QUEUE_CAP);
             let (capture_tx, capture_rx) = capture_ring(sr);
             let (cal_tx, cal_rx) = RingBuffer::<WindowStat>::new(CAL_RING_CAPACITY);
@@ -377,12 +381,8 @@ impl AudioEngine {
 
             input_stream.play()?;
             output_stream.play()?;
-            let tuner_thread = spawn_tuner_worker(
-                tuner_rx,
-                Arc::clone(&tuner),
-                sr,
-                Arc::clone(&tuner_stop),
-            );
+            let tuner_thread =
+                spawn_tuner_worker(tuner_rx, Arc::clone(&tuner), sr, Arc::clone(&tuner_stop));
             Ok((
                 input_stream,
                 output_stream,
@@ -400,11 +400,24 @@ impl AudioEngine {
             ))
         };
 
-        let (input_stream, output_stream, mut rig_tx, track_tx, track_drop_rx, ir_tx, ir_drop_rx, capture_rx, cal_rx, input_errors, output_errors, tuner_stop, tuner_thread) =
-            match try_build(true) {
-                Ok(built) => built,
-                Err(_err) => try_build(false)?,
-            };
+        let (
+            input_stream,
+            output_stream,
+            mut rig_tx,
+            track_tx,
+            track_drop_rx,
+            ir_tx,
+            ir_drop_rx,
+            capture_rx,
+            cal_rx,
+            input_errors,
+            output_errors,
+            tuner_stop,
+            tuner_thread,
+        ) = match try_build(true) {
+            Ok(built) => built,
+            Err(_err) => try_build(false)?,
+        };
         // Push the initial rig snapshot through the ring.
         for patch in rig_patches(&rig) {
             let _ = rig_tx.push(patch);
@@ -448,7 +461,10 @@ impl AudioEngine {
     }
 
     pub fn stream_errors(&self) -> (u64, u64) {
-        (self.input_errors.load(Relaxed), self.output_errors.load(Relaxed))
+        (
+            self.input_errors.load(Relaxed),
+            self.output_errors.load(Relaxed),
+        )
     }
 
     /// Queue one rig patch for the audio callback.

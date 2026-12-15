@@ -123,11 +123,21 @@ impl GuitarHpf {
     }
 
     pub fn to_u8(self) -> u8 {
-        match self { Self::Off => 0, Self::Hz80 => 1, Self::Hz100 => 2, Self::Hz120 => 3 }
+        match self {
+            Self::Off => 0,
+            Self::Hz80 => 1,
+            Self::Hz100 => 2,
+            Self::Hz120 => 3,
+        }
     }
 
     pub fn from_u8(v: u8) -> Self {
-        match v { 1 => Self::Hz80, 2 => Self::Hz100, 3 => Self::Hz120, _ => Self::Off }
+        match v {
+            1 => Self::Hz80,
+            2 => Self::Hz100,
+            3 => Self::Hz120,
+            _ => Self::Off,
+        }
     }
 }
 
