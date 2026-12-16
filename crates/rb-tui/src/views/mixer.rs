@@ -1,6 +1,10 @@
-//! View 3 — Mixer: vertical channel strips for every track plus the Master bus.
+//! View 3 — Mixer: narrow centered console channel strips (16–20 cols per
+//! track + 20 cols Master) with draggable faders, stereo L/R VU, pan bars,
+//! clickable M/S/R and a Master limiter-GR / width bar.
 
+use crate::hit::{HitMap, HitTarget};
 use crate::theme::{Theme, amp_to_meter};
+use crate::views::mixer_master::draw_master_strip;
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
@@ -60,20 +64,32 @@ pub fn render(
     snap: &EngineSnapshot,
     theme: &Theme,
     field: MixerField,
+    hit: &mut HitMap,
 ) {
     if area.width == 0 || area.height < 4 {
         return;
     }
-    let min_strip = 15u16;
-    let cap = (area.width / min_strip).max(1) as usize;
-    let reserve_master = cap >= 2;
-    let per_track = if reserve_master { cap - 1 } else { cap };
+    let desired = if area.width >= 140 {
+        20u16
+    } else if area.width >= 100 {
+        18
+    } else {
+        16
+    };
+    let gap = 1u16;
     let n_tracks = snap.tracks.len();
+    let cap = ((area.width + gap) / (desired + gap)).max(1) as usize;
+    let reserve_master = cap >= 2 || n_tracks == 0;
+    let per_track = if reserve_master {
+        (cap - 1).max(1)
+    } else {
+        cap
+    };
     let selected_idx = snap
         .selected_track
         .and_then(|id| snap.tracks.iter().position(|t| t.id == id))
         .unwrap_or(0);
-    let offset = if n_tracks <= per_track || per_track == 0 || selected_idx < per_track {
+    let offset = if n_tracks <= per_track || selected_idx < per_track {
         0
     } else {
         (selected_idx + 1 - per_track).min(n_tracks - per_track)
@@ -83,40 +99,53 @@ pub fn render(
     if total_strips == 0 {
         return;
     }
-    let width = (area.width / total_strips as u16).max(min_strip.min(area.width));
-    let mut x = area.x;
+    let gaps = total_strips.saturating_sub(1) as u16 * gap;
+    let strip_w = if total_strips as u16 * desired + gaps <= area.width {
+        desired
+    } else {
+        (area.width.saturating_sub(gaps) / total_strips as u16).max(8)
+    };
+    let total_w = strip_w * total_strips as u16 + gaps;
+    let mut x = area.x + area.width.saturating_sub(total_w) / 2;
     for i in 0..shown {
         let idx = offset + i;
         let track = &snap.tracks[idx];
-        let w = if i + 1 == total_strips && !reserve_master {
-            area.width.saturating_sub(x - area.x)
-        } else {
-            width.min(area.right().saturating_sub(x))
-        };
-        if w < 4 {
+        if x + strip_w > area.right() {
             break;
         }
         let rect = Rect {
             x,
             y: area.y,
-            width: w,
+            width: strip_w,
             height: area.height,
         };
-        draw_track_strip(frame, rect, track, snap, theme, field, idx == selected_idx);
-        x = x.saturating_add(width);
+        draw_track_strip(
+            frame,
+            rect,
+            track,
+            snap,
+            theme,
+            field,
+            idx == selected_idx,
+            hit,
+        );
+        x = x.saturating_add(strip_w + gap);
     }
-    if reserve_master && x < area.right() {
-        let rect = Rect {
-            x,
-            y: area.y,
-            width: area.right().saturating_sub(x),
-            height: area.height,
-        };
-        draw_master_strip(frame, rect, snap, theme, field);
+    if reserve_master {
+        let w = strip_w.min(area.right().saturating_sub(x));
+        if w >= 8 {
+            let rect = Rect {
+                x,
+                y: area.y,
+                width: w,
+                height: area.height,
+            };
+            draw_master_strip(frame, rect, snap, theme, field, hit);
+        }
     }
 }
 
-fn draw_box(frame: &mut Frame, area: Rect, theme: &Theme, focused: bool) {
+pub(super) fn draw_box(frame: &mut Frame, area: Rect, theme: &Theme, focused: bool) {
     let buf = frame.buffer_mut();
     let border_style = if focused {
         theme.border_focus()
@@ -173,6 +202,7 @@ fn draw_track_strip(
     theme: &Theme,
     field: MixerField,
     focused: bool,
+    hit: &mut HitMap,
 ) {
     draw_box(frame, area, theme, focused);
     if area.width < 6 || area.height < 8 {
@@ -202,48 +232,71 @@ fn draw_track_strip(
         format!("{kind:<inner_w$}"),
         Style::default().fg(theme.dim).bg(theme.surface),
     );
-
-    // Pan indicator row.
+    hit.push(
+        Rect::new(inner_x, area.y + 1, inner_w_u, 2),
+        HitTarget::TrackSelect(track.id),
+    );
     let pan_style = focus_style(field == MixerField::Pan, theme);
     let pan_txt = pan_line(track.pan, inner_w);
     buf.set_string(inner_x, area.y + 3, pan_txt, pan_style);
+    let pan_bar = Rect::new(inner_x, area.y + 3, inner_w_u, 1);
+    hit.push(
+        pan_bar,
+        HitTarget::MixerPan {
+            track: track.id,
+            bar: pan_bar,
+        },
+    );
 
-    // Vertical fader + stereo VU meter region.
     let top = area.y + 4;
     let bottom = area.bottom().saturating_sub(5);
     let meter_h = bottom.saturating_sub(top);
     if meter_h >= 2 && inner_w >= 6 {
-        let level =
-            if snap.playing && !track.muted && !(snap.tracks.iter().any(|t| t.solo) && !track.solo)
-            {
-                amp_to_meter(snap.levels.output) * track.gain.min(1.0)
-            } else {
-                0.0
-            };
-        let vu_cells = (level * meter_h as f32).round() as u16;
-        let fader_pos = ((track.gain / 2.0).clamp(0.0, 1.0) * (meter_h - 1) as f32).round() as u16;
+        let audible =
+            snap.playing && !track.muted && !(snap.tracks.iter().any(|t| t.solo) && !track.solo);
+        let gain_safe = if track.gain.is_finite() {
+            track.gain.clamp(0.0, 2.0)
+        } else {
+            0.0
+        };
+        let base = if audible {
+            amp_to_meter(snap.levels.output) * gain_safe.min(1.0)
+        } else {
+            0.0
+        };
+        let pan = track.pan.clamp(-1.0, 1.0);
+        let left_level = base * (1.0 - pan.max(0.0) * 0.5);
+        let right_level = base * (1.0 - (-pan).max(0.0) * 0.5);
+        let left_cells = (left_level * meter_h as f32).round() as u16;
+        let right_cells = (right_level * meter_h as f32).round() as u16;
+        let fader_pos = ((gain_safe / 2.0).clamp(0.0, 1.0) * (meter_h - 1) as f32).round() as u16;
         let fader_col = area.x + 2 + (inner_w_u / 2).saturating_sub(1);
         let left_vu = inner_x;
         let right_vu = area.right().saturating_sub(3);
+        let rail = Rect::new(fader_col.saturating_sub(1), top, 3.min(area.width), meter_h);
+        hit.push(
+            rail,
+            HitTarget::MixerFader {
+                track: track.id,
+                rail,
+            },
+        );
         for row in 0..meter_h {
             let y = bottom - 1 - row;
-            let lit = row < vu_cells;
-            let vu_style = Style::default()
-                .fg(if lit {
-                    vu_color(theme, row, meter_h)
-                } else {
-                    theme.muted
-                })
-                .bg(theme.surface);
-            if let Some(c) = frame.buffer_mut().cell_mut((left_vu, y)) {
-                c.set_symbol(if lit { "█" } else { "░" })
-                    .set_style(vu_style);
+            for (col, cells) in [(left_vu, left_cells), (right_vu, right_cells)] {
+                let lit = row < cells;
+                let vu_style = Style::default()
+                    .fg(if lit {
+                        vu_color(theme, row, meter_h)
+                    } else {
+                        theme.muted
+                    })
+                    .bg(theme.surface);
+                if let Some(c) = frame.buffer_mut().cell_mut((col, y)) {
+                    c.set_symbol(if lit { "█" } else { "░" })
+                        .set_style(vu_style);
+                }
             }
-            if let Some(c) = frame.buffer_mut().cell_mut((right_vu, y)) {
-                c.set_symbol(if lit { "█" } else { "░" })
-                    .set_style(vu_style);
-            }
-            // Fader rail + thumb.
             let rail_style = if field == MixerField::Fader {
                 Style::default().fg(theme.accent).bg(theme.surface)
             } else {
@@ -258,7 +311,6 @@ fn draw_track_strip(
                 }
             }
         }
-        // Scale ticks labels.
         let buf = frame.buffer_mut();
         buf.set_string(
             inner_x,
@@ -274,15 +326,32 @@ fn draw_track_strip(
         );
     }
 
-    // M / S / R buttons.
     let btn_y = area.bottom().saturating_sub(4);
     let buttons = [
-        ("M", track.muted, MixerField::Mute, theme.red),
-        ("S", track.solo, MixerField::Solo, theme.yellow),
-        ("R", track.record_armed, MixerField::Rec, theme.red),
+        (
+            "M",
+            track.muted,
+            MixerField::Mute,
+            theme.red,
+            HitTarget::TrackMute(track.id),
+        ),
+        (
+            "S",
+            track.solo,
+            MixerField::Solo,
+            theme.yellow,
+            HitTarget::TrackSolo(track.id),
+        ),
+        (
+            "R",
+            track.record_armed,
+            MixerField::Rec,
+            theme.red,
+            HitTarget::TrackArm(track.id),
+        ),
     ];
     let mut bx = inner_x;
-    for (label, on, f, color) in buttons {
+    for (label, on, f, color, target) in buttons {
         let style = if field == f {
             Style::default()
                 .fg(theme.bg)
@@ -293,10 +362,11 @@ fn draw_track_strip(
         } else {
             Style::default().fg(theme.muted)
         };
-        if bx + 2 <= area.right().saturating_sub(1) {
+        if bx + 3 <= area.right().saturating_sub(1) {
             frame
                 .buffer_mut()
                 .set_string(bx, btn_y, format!(" {label} "), style);
+            hit.push(Rect::new(bx, btn_y, 3, 1), target);
         }
         bx = bx.saturating_add(4);
     }
@@ -315,108 +385,7 @@ fn draw_track_strip(
     );
 }
 
-fn draw_master_strip(
-    frame: &mut Frame,
-    area: Rect,
-    snap: &EngineSnapshot,
-    theme: &Theme,
-    field: MixerField,
-) {
-    draw_box(frame, area, theme, field == MixerField::Master);
-    if area.width < 6 || area.height < 8 {
-        return;
-    }
-    let inner_x = area.x + 2;
-    let inner_w_u = area.width.saturating_sub(4);
-    let inner_w = inner_w_u as usize;
-    let buf = frame.buffer_mut();
-    buf.set_string(
-        inner_x,
-        area.y + 1,
-        format!("{:<inner_w$}", truncate("MASTER", inner_w)),
-        Style::default()
-            .fg(theme.amber)
-            .bg(theme.surface)
-            .add_modifier(Modifier::BOLD),
-    );
-    buf.set_string(
-        inner_x,
-        area.y + 2,
-        format!("{:<inner_w$}", "STEREO OUT"),
-        Style::default().fg(theme.dim).bg(theme.surface),
-    );
-    let top = area.y + 4;
-    let bottom = area.bottom().saturating_sub(5);
-    let meter_h = bottom.saturating_sub(top);
-    if meter_h >= 2 && inner_w >= 6 {
-        let level = amp_to_meter(snap.levels.output);
-        let cells = (level * meter_h as f32).round() as u16;
-        let fader_pos =
-            (snap.rig.master_output.clamp(0.0, 1.0) * (meter_h - 1) as f32).round() as u16;
-        let fader_col = area.x + 2 + (inner_w_u / 2).saturating_sub(1);
-        let left_vu = inner_x;
-        let right_vu = area.right().saturating_sub(3);
-        for row in 0..meter_h {
-            let y = bottom - 1 - row;
-            let lit = row < cells;
-            let vu_style = Style::default()
-                .fg(if lit {
-                    vu_color(theme, row, meter_h)
-                } else {
-                    theme.muted
-                })
-                .bg(theme.surface);
-            if let Some(c) = frame.buffer_mut().cell_mut((left_vu, y)) {
-                c.set_symbol(if lit { "█" } else { "░" })
-                    .set_style(vu_style);
-            }
-            if let Some(c) = frame.buffer_mut().cell_mut((right_vu, y)) {
-                c.set_symbol(if lit { "█" } else { "░" })
-                    .set_style(vu_style);
-            }
-            if let Some(c) = frame.buffer_mut().cell_mut((fader_col, y)) {
-                if row == fader_pos {
-                    c.set_symbol("█")
-                        .set_style(Style::default().fg(theme.accent).bg(theme.surface));
-                } else {
-                    let st = if field == MixerField::Master {
-                        Style::default().fg(theme.accent).bg(theme.surface)
-                    } else {
-                        Style::default().fg(theme.muted).bg(theme.surface)
-                    };
-                    c.set_symbol("│").set_style(st);
-                }
-            }
-        }
-    }
-    let buf = frame.buffer_mut();
-    let lim_style = if snap.levels.limiter_gr_db < -0.05 {
-        Style::default().fg(theme.red).add_modifier(Modifier::BOLD)
-    } else {
-        Style::default().fg(theme.green)
-    };
-    let lim_txt = format!("LIM {:+.1}dB", snap.levels.limiter_gr_db);
-    let lx = inner_x + inner_w_u.saturating_sub(lim_txt.len() as u16) / 2;
-    buf.set_string(lx, area.bottom().saturating_sub(4), lim_txt, lim_style);
-    let out_txt = format!("OUT {:+.1}dB", db(snap.rig.master_output));
-    let ox = inner_x + inner_w_u.saturating_sub(out_txt.len() as u16) / 2;
-    buf.set_string(
-        ox,
-        area.bottom().saturating_sub(2),
-        out_txt,
-        focus_style(field == MixerField::Master, theme),
-    );
-    let w_txt = format!("WIDTH {:.2}", snap.rig.master_width);
-    let wx = inner_x + inner_w_u.saturating_sub(w_txt.len() as u16) / 2;
-    buf.set_string(
-        wx,
-        area.bottom().saturating_sub(3),
-        w_txt,
-        Style::default().fg(theme.dim).bg(theme.surface),
-    );
-}
-
-fn focus_style(focused: bool, theme: &Theme) -> Style {
+pub(super) fn focus_style(focused: bool, theme: &Theme) -> Style {
     if focused {
         Style::default()
             .fg(theme.bg)
@@ -427,7 +396,7 @@ fn focus_style(focused: bool, theme: &Theme) -> Style {
     }
 }
 
-fn pan_line(pan: f32, width: usize) -> String {
+pub(super) fn pan_line(pan: f32, width: usize) -> String {
     let w = width.max(5);
     let pos = (((pan.clamp(-1.0, 1.0) + 1.0) * 0.5) * (w - 1) as f32).round() as usize;
     let mut chars: Vec<char> = vec!['─'; w];
@@ -435,7 +404,7 @@ fn pan_line(pan: f32, width: usize) -> String {
     chars.iter().collect()
 }
 
-fn vu_color(theme: &Theme, row: u16, height: u16) -> ratatui::style::Color {
+pub(super) fn vu_color(theme: &Theme, row: u16, height: u16) -> ratatui::style::Color {
     let frac = row as f32 / height.max(1) as f32;
     if frac > 0.82 {
         theme.red
@@ -446,7 +415,7 @@ fn vu_color(theme: &Theme, row: u16, height: u16) -> ratatui::style::Color {
     }
 }
 
-fn db(amp: f32) -> f32 {
+pub(super) fn db(amp: f32) -> f32 {
     if amp.is_finite() && amp > 1e-6 {
         20.0 * amp.log10()
     } else {
@@ -454,7 +423,7 @@ fn db(amp: f32) -> f32 {
     }
 }
 
-fn truncate(s: &str, max: usize) -> String {
+pub(super) fn truncate(s: &str, max: usize) -> String {
     if s.chars().count() <= max {
         s.to_owned()
     } else if max <= 1 {
@@ -467,54 +436,5 @@ fn truncate(s: &str, max: usize) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use ratatui::Terminal;
-    use ratatui::backend::TestBackend;
-
-    #[test]
-    fn mixer_renders_headless_without_panic() {
-        let snap = EngineSnapshot {
-            tracks: vec![TrackSnapshot {
-                id: rb_types::TrackId::new(1),
-                name: "Guitar DI".into(),
-                kind: rb_types::TrackKind::Guitar,
-                muted: false,
-                solo: false,
-                record_armed: true,
-                gain: 1.0,
-                pan: 0.0,
-                start_tick: 0,
-                length_ticks: 0,
-                frames: 48_000,
-                generation: rb_types::Generation::new(1),
-                peaks: vec![],
-                playing: false,
-            }],
-            ..EngineSnapshot::default()
-        };
-        let backend = TestBackend::new(100, 30);
-        let mut term = Terminal::new(backend).unwrap();
-        let theme = Theme::rust();
-        term.draw(|f| {
-            render(
-                f,
-                Rect::new(0, 0, 100, 30),
-                &snap,
-                &theme,
-                MixerField::Fader,
-            )
-        })
-        .unwrap();
-    }
-
-    #[test]
-    fn field_cycle_is_closed() {
-        let mut f = MixerField::Fader;
-        for _ in 0..6 {
-            f = f.next();
-        }
-        assert_eq!(f, MixerField::Fader);
-        assert_eq!(f.prev(), MixerField::Master);
-    }
-}
+#[path = "mixer_tests.rs"]
+mod tests;

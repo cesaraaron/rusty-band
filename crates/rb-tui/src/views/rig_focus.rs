@@ -1,13 +1,16 @@
-//! View 2 — Rig Focus: interactive signal-flow editor
-//! `GUITAR IN ▸ Pre ▸ AMP→CAB ▸ Post ▸ OUT`, with pedal reordering `[ ]` across
-//! Amp/Cab and the enlarged amp/cab hardware pair below for fine knob editing.
+//! View 2 — Rig Focus: interactive signal-flow editor above and enlarged
+//! Amp/Cab hardware pair below with clickable/draggable control strips.
+//! Pedal cards expose clickable `[◀]`/`[▶]` move buttons and body toggles.
 
+use crate::graphics::HardwareGraphics;
+use crate::hit::{HitMap, HitTarget};
 use crate::theme::Theme;
-use crate::widgets::hardware::{HardwareFocus, HardwareGraphics, render_pair_with};
+use crate::views::rig_flow;
+use crate::widgets::hardware::{HardwareFocus, render_pair_hit};
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
-use rb_types::{EngineSnapshot, StageId};
+use rb_types::{EngineSnapshot, PedalId, StageId};
 
 #[allow(clippy::too_many_arguments)]
 pub fn render(
@@ -19,7 +22,9 @@ pub fn render(
     hardware_focus: HardwareFocus,
     selected_knob: usize,
     selected_cab_field: usize,
+    selected_param: usize,
     graphics: Option<&mut HardwareGraphics>,
+    hit: &mut HitMap,
 ) {
     if area.height < 10 || area.width < 24 {
         return;
@@ -27,33 +32,47 @@ pub fn render(
     frame
         .buffer_mut()
         .set_style(area, Style::default().bg(theme.bg));
-    let flow_h = 6u16.min(area.height / 3).max(4);
-    let detail_h = 3u16.min(area.height / 4).max(2);
-    let hw = Rect {
-        x: area.x,
-        y: area.y + flow_h,
-        width: area.width,
-        height: area.height.saturating_sub(flow_h + detail_h),
+    let flow_h = if area.height >= 26 {
+        8
+    } else if area.height >= 18 {
+        7
+    } else {
+        5
     };
+    let detail_h = 3u16.min(area.height / 4).max(2);
+    let hw_h = area.height.saturating_sub(flow_h + detail_h);
     render_flow(
         frame,
         Rect {
+            x: area.x,
+            y: area.y,
+            width: area.width,
             height: flow_h,
-            ..area
         },
         snap,
         theme,
         selected_stage,
+        hit,
     );
-    render_pair_with(
-        frame,
-        hw,
-        &snap.rig,
-        theme,
-        hardware_focus,
-        selected_knob,
-        graphics,
-    );
+    let hw = Rect {
+        x: area.x,
+        y: area.y + flow_h,
+        width: area.width,
+        height: hw_h,
+    };
+    if hw.height >= 4 {
+        let _ = render_pair_hit(
+            frame,
+            hw,
+            &snap.rig,
+            theme,
+            hardware_focus,
+            selected_knob,
+            selected_cab_field,
+            graphics,
+            hit,
+        );
+    }
     render_detail(
         frame,
         Rect {
@@ -64,9 +83,12 @@ pub fn render(
         },
         snap,
         theme,
+        selected_stage,
         hardware_focus,
         selected_knob,
         selected_cab_field,
+        selected_param,
+        hit,
     );
 }
 
@@ -76,235 +98,213 @@ fn render_flow(
     snap: &EngineSnapshot,
     theme: &Theme,
     selected_stage: StageId,
+    hit: &mut HitMap,
 ) {
-    frame
-        .buffer_mut()
-        .set_style(area, Style::default().bg(theme.surface));
-    if area.height < 3 || area.width < 20 {
-        return;
-    }
-    let buf = frame.buffer_mut();
-    buf.set_string(
-        area.x + 1,
-        area.y,
-        "RIG FOCUS — SIGNAL FLOW",
-        Style::default()
-            .fg(theme.accent)
-            .bg(theme.surface)
-            .add_modifier(Modifier::BOLD),
-    );
-    let hint = "[ ] move pedal  D bypass  ←/→ stage  B Amp/Cab  +/- adjust  Esc close";
-    let hint_len = hint.chars().count() as u16;
-    if area.right() > area.x + 2 + hint_len + 28 {
-        buf.set_string(
-            area.right().saturating_sub(hint_len + 1),
-            area.y,
-            hint,
-            Style::default().fg(theme.dim).bg(theme.surface),
-        );
-    }
-
-    let slots = &snap.rig.chain.slots;
-    let amp_pos = snap.rig.chain.find(StageId::Amp).unwrap_or(0);
-    let cab_pos = snap.rig.chain.find(StageId::Cab).unwrap_or(amp_pos + 1);
-    let pre_end = amp_pos.min(slots.len());
-    let post_start = (cab_pos + 1).min(slots.len());
-    let pre_count = pre_end;
-    let post_count = slots.len().saturating_sub(post_start);
-    let flow_line = format!(" GUITAR IN ▸ Pre({pre_count}) ▸ AMP→CAB ▸ Post({post_count}) ▸ OUT ");
-    buf.set_string(
-        area.x + 1,
-        area.y + 1,
-        flow_line,
-        Style::default()
-            .fg(theme.amber)
-            .bg(theme.surface)
-            .add_modifier(Modifier::BOLD),
-    );
-
-    // Draw chain slots in up to 2 rows of pills (7 per row).
-    let per_row = 7usize;
-    let pill_row0 = area.y + 2;
-    let pill_row1 = area.y + 3;
-    let pill_w = ((area.width.saturating_sub(2)) / per_row as u16).max(6);
-    for (i, slot) in slots.iter().enumerate() {
-        let row = i / per_row;
-        if row > 1 {
-            break;
-        }
-        let col = i % per_row;
-        let x = area.x + 1 + col as u16 * pill_w;
-        let y = if row == 0 { pill_row0 } else { pill_row1 };
-        if y >= area.bottom() || x + 4 > area.right() {
-            continue;
-        }
-        let selected = slot.stage == selected_stage;
-        let is_amp_cab = matches!(slot.stage, StageId::Amp | StageId::Cab);
-        let active = !slot.bypassed;
-        let label = match slot.stage {
-            StageId::Pedal(id) => format!("{} {}", if active { "●" } else { "○" }, id.short_name()),
-            StageId::Amp => "AMP".to_owned(),
-            StageId::Cab => "CAB".to_owned(),
-        };
-        let max_chars = pill_w.saturating_sub(2) as usize;
-        let text = truncate(&format!("{label:<max_chars$}"), max_chars);
-        let style = if selected {
-            Style::default()
-                .fg(theme.bg)
-                .bg(theme.accent)
-                .add_modifier(Modifier::BOLD)
-        } else if is_amp_cab {
-            Style::default()
-                .fg(theme.bg)
-                .bg(if active { theme.amber } else { theme.muted })
-                .add_modifier(Modifier::BOLD)
-        } else if active {
-            Style::default().fg(theme.green).bg(theme.surface2)
-        } else {
-            Style::default().fg(theme.muted).bg(theme.surface)
-        };
-        buf.set_string(x, y, " ", Style::default().bg(theme.surface));
-        buf.set_string(x + 1, y, text, style);
-        if selected {
-            buf.set_string(
-                x,
-                y,
-                "▸",
-                Style::default().fg(theme.accent).bg(theme.surface),
-            );
-        }
-    }
-    // Small bypass/status line at bottom of flow area if space.
-    if area.height >= 5 {
-        let info = match selected_stage {
-            StageId::Pedal(id) => {
-                let slot = snap.rig.chain.slot(selected_stage);
-                let bypassed = slot.is_some_and(|s| s.bypassed);
-                let specs = id.params();
-                let values = specs
-                    .iter()
-                    .enumerate()
-                    .map(|(i, sp)| {
-                        format!(
-                            "{}:{:.2}",
-                            sp.label,
-                            slot.and_then(|s| s.params.get(i)).copied().unwrap_or(0.0)
-                        )
-                    })
-                    .collect::<Vec<_>>()
-                    .join(" ");
-                format!(
-                    " {} · {} · {}",
-                    id.name(),
-                    if bypassed { "BYPASSED" } else { "ACTIVE" },
-                    values
-                )
-            }
-            StageId::Amp => format!(" {} · {} ", snap.rig.amp.name(), snap.rig.amp.short_name()),
-            StageId::Cab => format!(" {} ", snap.rig.cab.name()),
-        };
-        buf.set_string(
-            area.x + 1,
-            area.y + 4,
-            truncate(&info, area.width.saturating_sub(2) as usize),
-            Style::default().fg(theme.dim).bg(theme.surface),
-        );
-    }
+    rig_flow::render(frame, area, snap, theme, selected_stage, hit);
 }
 
+#[allow(clippy::too_many_arguments)]
 fn render_detail(
     frame: &mut Frame,
     area: Rect,
     snap: &EngineSnapshot,
     theme: &Theme,
+    selected_stage: StageId,
     focus: HardwareFocus,
     selected_knob: usize,
     selected_cab_field: usize,
+    selected_param: usize,
+    hit: &mut HitMap,
 ) {
     let buf = frame.buffer_mut();
     buf.set_style(area, Style::default().bg(theme.bg));
     if area.height == 0 || area.width < 16 {
         return;
     }
-    match focus {
-        HardwareFocus::Amp => {
-            let specs = snap.rig.amp.controls();
-            let idx = selected_knob.min(specs.len().saturating_sub(1));
-            if let Some(spec) = specs.get(idx) {
-                let v = snap.rig.amp_knobs[idx].clamp(0.0, 1.0);
-                let bar_w = 16usize.min(area.width as usize / 3);
-                let bar = crate::theme::meter_bar(v, bar_w);
-                let line = format!(
-                    " {} {}  [{}] {:>3}%   ←/→ knob   +/- value",
-                    snap.rig.amp.short_name(),
-                    spec.label,
-                    bar,
-                    (v * 100.0).round() as u16
-                );
-                buf.set_string(
-                    area.x + 1,
-                    area.y,
-                    truncate(&line, area.width.saturating_sub(2) as usize),
-                    Style::default()
-                        .fg(theme.accent)
-                        .bg(theme.bg)
-                        .add_modifier(Modifier::BOLD),
-                );
-            }
-            if area.height >= 2 {
-                let all: Vec<String> = specs
-                    .iter()
-                    .enumerate()
-                    .map(|(i, s)| {
-                        format!(
-                            "{}:{:>3}",
-                            s.label,
-                            (snap.rig.amp_knobs[i] * 100.0).round() as u16
-                        )
-                    })
-                    .collect();
-                let line = format!(" {}", all.join("  "));
-                buf.set_string(
-                    area.x + 1,
-                    area.y + 1,
-                    truncate(&line, area.width.saturating_sub(2) as usize),
-                    Style::default().fg(theme.dim).bg(theme.bg),
-                );
+    match selected_stage {
+        StageId::Pedal(id) => {
+            render_pedal_detail(frame, area, snap, theme, id, selected_param, hit)
+        }
+        StageId::Amp => render_amp_detail(frame, area, snap, theme, selected_knob),
+        StageId::Cab => render_cab_detail(frame, area, snap, theme, selected_cab_field),
+    }
+    let _ = focus;
+}
+
+fn render_pedal_detail(
+    frame: &mut Frame,
+    area: Rect,
+    snap: &EngineSnapshot,
+    theme: &Theme,
+    id: PedalId,
+    selected_param: usize,
+    hit: &mut HitMap,
+) {
+    let specs = id.params();
+    let n = specs.len().max(1);
+    let slot = snap.rig.chain.slot(StageId::Pedal(id));
+    let active = slot.is_some_and(|s| !s.bypassed);
+    let name = format!(
+        " {} [{}]  drag params · [ ] move · D bypass",
+        id.short_name(),
+        if active { "ON" } else { "BYP" }
+    );
+    frame.buffer_mut().set_string(
+        area.x + 1,
+        area.y,
+        truncate(&name, area.width.saturating_sub(2) as usize),
+        Style::default()
+            .fg(if active { theme.amber } else { theme.dim })
+            .bg(theme.bg)
+            .add_modifier(Modifier::BOLD),
+    );
+    if area.height < 2 {
+        return;
+    }
+    let row_y = area.y + 1;
+    for (i, spec) in specs.iter().enumerate() {
+        let sx = area.x + (i * area.width as usize / n) as u16;
+        let ex = area.x + ((i + 1) * area.width as usize / n) as u16;
+        let w = ex.saturating_sub(sx).max(1);
+        let rect = Rect::new(sx, row_y, w, 1);
+        hit.push(
+            rect,
+            HitTarget::PedalParam {
+                pedal: id,
+                index: i,
+            },
+        );
+        let selected = i == selected_param.min(n - 1);
+        let v = slot
+            .and_then(|s| s.params.get(i).copied())
+            .unwrap_or(spec.default);
+        let style = if selected {
+            Style::default()
+                .fg(theme.bg)
+                .bg(theme.accent)
+                .add_modifier(Modifier::BOLD)
+        } else {
+            Style::default().fg(theme.text).bg(theme.surface2)
+        };
+        for x in sx..sx + w {
+            if let Some(c) = frame.buffer_mut().cell_mut((x, row_y)) {
+                c.set_symbol(" ").set_style(style);
             }
         }
-        HardwareFocus::Cab => {
-            let vals = [snap.rig.mic_pos, snap.rig.mic_blend, snap.rig.mic_room];
-            let labels = ["MIC POS", "BLEND", "ROOM"];
-            let bar_w = 10usize;
-            let mut line = String::new();
-            for (i, (label, v)) in labels.iter().zip(vals.iter()).enumerate() {
-                let sel = i == selected_cab_field;
-                line.push_str(&format!(
-                    "{}{} [{}] {:.2}  ",
-                    if sel { "▸" } else { " " },
-                    label,
-                    crate::theme::meter_bar(*v, bar_w),
-                    v
-                ));
-            }
-            buf.set_string(
-                area.x + 1,
-                area.y,
-                truncate(line.trim_end(), area.width.saturating_sub(2) as usize),
-                Style::default()
-                    .fg(theme.accent)
-                    .bg(theme.bg)
-                    .add_modifier(Modifier::BOLD),
-            );
-            if area.height >= 2 {
-                buf.set_string(
-                    area.x + 1,
-                    area.y + 1,
-                    " ←/→ field   +/- adjust mic position / blend / room",
-                    Style::default().fg(theme.dim).bg(theme.bg),
-                );
-            }
-        }
+        frame.buffer_mut().set_string(
+            sx + 1,
+            row_y,
+            truncate(
+                &format!("{} {:.2}", spec.label, v),
+                w.saturating_sub(2) as usize,
+            ),
+            style,
+        );
+    }
+    if area.height >= 3 {
+        frame.buffer_mut().set_string(
+            area.x + 1,
+            area.y + 2,
+            truncate(
+                " click/drag a parameter · wheel adjusts · ←/→ stage · Esc Studio",
+                area.width.saturating_sub(2) as usize,
+            ),
+            Style::default().fg(theme.dim).bg(theme.bg),
+        );
+    }
+}
+
+fn render_amp_detail(
+    frame: &mut Frame,
+    area: Rect,
+    snap: &EngineSnapshot,
+    theme: &Theme,
+    selected_knob: usize,
+) {
+    let specs = snap.rig.amp.controls();
+    let idx = selected_knob.min(specs.len().saturating_sub(1));
+    let mut y = area.y;
+    if let Some(spec) = specs.get(idx) {
+        let v = snap.rig.amp_knobs[idx].clamp(0.0, 1.0);
+        let bar_w = 16usize.min(area.width as usize / 3);
+        let bar = crate::theme::meter_bar(v, bar_w);
+        let line = format!(
+            " {} {}  [{}] {:>3}%   drag knobs · ←/→ knob",
+            snap.rig.amp.short_name(),
+            spec.label,
+            bar,
+            (v * 100.0).round() as u16
+        );
+        frame.buffer_mut().set_string(
+            area.x + 1,
+            y,
+            truncate(&line, area.width.saturating_sub(2) as usize),
+            Style::default()
+                .fg(theme.accent)
+                .bg(theme.bg)
+                .add_modifier(Modifier::BOLD),
+        );
+    }
+    y += 1;
+    if y < area.y + area.height {
+        let all: Vec<String> = specs
+            .iter()
+            .enumerate()
+            .map(|(i, s)| {
+                format!(
+                    "{}:{:>3}",
+                    s.label,
+                    (snap.rig.amp_knobs[i] * 100.0).round() as u16
+                )
+            })
+            .collect();
+        let line = format!(" {}", all.join("  "));
+        frame.buffer_mut().set_string(
+            area.x + 1,
+            y,
+            truncate(&line, area.width.saturating_sub(2) as usize),
+            Style::default().fg(theme.dim).bg(theme.bg),
+        );
+    }
+}
+
+fn render_cab_detail(
+    frame: &mut Frame,
+    area: Rect,
+    snap: &EngineSnapshot,
+    theme: &Theme,
+    selected_cab_field: usize,
+) {
+    let vals = [snap.rig.mic_pos, snap.rig.mic_blend, snap.rig.mic_room];
+    let labels = ["MIC POS", "BLEND", "ROOM"];
+    let bar_w = 10usize;
+    let mut line = String::new();
+    for (i, (label, v)) in labels.iter().zip(vals.iter()).enumerate() {
+        let sel = i == selected_cab_field.min(2);
+        line.push_str(&format!(
+            "{}{} [{}] {:.2}  ",
+            if sel { "▸" } else { " " },
+            label,
+            crate::theme::meter_bar(*v, bar_w),
+            v
+        ));
+    }
+    frame.buffer_mut().set_string(
+        area.x + 1,
+        area.y,
+        truncate(line.trim_end(), area.width.saturating_sub(2) as usize),
+        Style::default()
+            .fg(theme.accent)
+            .bg(theme.bg)
+            .add_modifier(Modifier::BOLD),
+    );
+    if area.height >= 2 {
+        frame.buffer_mut().set_string(
+            area.x + 1,
+            area.y + 1,
+            " ←/→ field   drag MIC/BLEND/ROOM strip   B Amp/Cab focus",
+            Style::default().fg(theme.dim).bg(theme.bg),
+        );
     }
 }
 
@@ -328,11 +328,12 @@ mod tests {
     use ratatui::backend::TestBackend;
 
     #[test]
-    fn rig_focus_renders_headless() {
+    fn rig_focus_renders_and_registers_flow_and_hardware_hits() {
         let backend = TestBackend::new(100, 30);
         let mut term = Terminal::new(backend).unwrap();
         let snap = EngineSnapshot::default();
         let theme = Theme::rust();
+        let mut hit = HitMap::new();
         term.draw(|f| {
             render(
                 f,
@@ -343,9 +344,24 @@ mod tests {
                 HardwareFocus::Amp,
                 0,
                 0,
+                0,
                 None,
+                &mut hit,
             )
         })
         .unwrap();
+        assert!(hit.len() > 10);
+        let buf = term.backend().buffer();
+        let mut text = String::new();
+        for y in 0..30 {
+            for x in 0..100 {
+                text.push_str(buf[(x, y)].symbol());
+            }
+            text.push('\n');
+        }
+        assert!(text.contains("AMP"));
+        assert!(text.contains("ADD"));
+        assert!(text.contains("OUT"));
+        assert!(!text.contains('\u{10EEEE}'));
     }
 }

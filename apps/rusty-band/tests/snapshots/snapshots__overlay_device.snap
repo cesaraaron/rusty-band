@@ -2,8 +2,8 @@
 source: apps/rusty-band/tests/snapshots.rs
 expression: "render(&mut app, &snap, &devices)"
 ---
- rusty-band  ✦ AC/DC Back in B…  ⏸ PAUSE ○ REC ↻ LOOP  00:01.000  ♩ 120 BPM ▷ METRO   1 Studio   2 Rig Focus   3 Mixer  
- IN ░░░░░░ -120.0dB  OUT ░░░░░░ -120.0dB  LIM   0.0dB ○  [S] Audio                                                      
+ rusty-band  ✦ AC/DC Back in … [⏸ PAUSE] [● REC] [↻ LOOP] 00:01.000 ♩ 120 BPM ▷ METRO [1 Studio] [2 Rig Focus] [3 Mixer]
+ IN ░░░░░░░░ -120.0dB OUT ░░░░░░░░ -120.0dB LIM   0.0dB ○                          [S] Audio [P] Presets [M] Amp [N] Cab
  TIMELINE             ┤120                    ▼                        ┤                                               ┤
  [DI] Guitar DI       ▂▂ ▂       ▂▂▂▂         │                                                                         
   M   S   R   +0.0┌ AUDIO SETUP ─────────────────────────────────────────────────────────────────────┐                  
@@ -11,30 +11,30 @@ expression: "render(&mut app, &snap, &devices)"
  [BG] Backing — De│Pending: Test Input · ch 1 · Test Output                                          │                  
   M   S   R   -3.1│                                                                                  │                  
                   │INPUT DEVICE                                                                      │──────────────────
-                  │ ▸ ✓ ● Test Input                                (2 ch)                           │                  
-                  │                                                                                  │                  
-                  │INPUT CHANNEL  (←/→ change)                                                       │                  
-                  │     ◀  channel 1 / 2  ▶                                                          │                  
-                  │                                                                                  │                  
-                  │OUTPUT DEVICE                                                                     │                  
-                  │   ✓ ● Test Output                                                                │                  
-                  │                                                                                  │                  
-                  │ ↑/↓ move   ←/→ input channel   Enter connect & save   r refresh   Esc close      │                  
-                  │                                                                                  │                  
-                  │                                                                                  │                  
-                  │                                                                                  │                  
-                  │                                                                                  │                  
-                  │                                                                                  │                  
-                  │                                                                                  │                  
-                  │                                                                                  │                  
-  Marshall Plexi /│                                                                                  │g Focus · 3 Mixer 
+        ┌─ MARSHAL│ ▸ ✓ ● Test Input                                (2 ch)                           │─────────┐        
+        │         │                                                                                  │▒▒▒▒▒▒▒▒▒│        
+        │         │INPUT CHANNEL  (←/→ change)                                                       │▒▒▒▒▒▒▒▒▒│        
+        │         │     ◀  channel 1 / 2  ▶                                                          │O)▒▒▒▒▒▒▒│        
+        │         │                                                                                  │▒▒▒▒▒▒▒▒▒│        
+        │     ◕   │OUTPUT DEVICE                                                                     │▒▒▒▒▒▒▒▒▒│        
+        │    66   │   ✓ ● Test Output                                                                │▒▒▒▒▒▒▒▒▒│        
+        │VOL II   │                                                                                  │▒▒▒▒▒▒▒▒▒│        
+        │         │ ↑/↓ move   ←/→ input channel   Enter connect & save   r refresh   Esc close      │O)▒▒▒▒▒▒▒│        
+        │         │                                                                                  │▒▒▒▒▒▒▒▒▒│        
+        │         │                                                                                  │▒▒▒▒▒▒▒▒▒│        
+        └─────────│                                                                                  │─────────┘        
+        VOL II    │                                                                                  │M                 
+         66%      │                                                                                  │0                 
+  Marshall Plexi /│                                                                                  │ to pick          
  STOMPBOXES   sele│                                                                                  │                  
-┌─────────────────│                                                                                  │                  
-│●GATE            │                                                                                  │                  
-│ 0.1 0.4         │                                                                                  │                  
-│                 │                                                                                  │                  
-│                 └──────────────────────────────────────────────────────────────────────────────────┘                  
-│                      ││                      ││         [A]          │                                                
-└──────────────────────┘└──────────────────────┘└──────────────────────┘                                                
+                  │                                                                                  │                  
+                  │                                                                                  │                  
+                  │                                                                                  │                  
+                  │                                                                                  │                  
+                  │                                                                                  │                  
+                  │                                                                                  │                  
+                  └──────────────────────────────────────────────────────────────────────────────────┘                  
+                         │                    │  │                    │  │        [A]         │                         
+                         └────────────────────┘  └────────────────────┘  └────────────────────┘                         
  TS808          DRIVE:0.12  TONE:0.58  LEVEL:0.55                                                                       
- Space play · R rec · I import · P presets · A pedals · T tuner · C cal · S audio · K help · Q quit   │ Ready
+ Space play · R rec · I import · P presets · A pedals · M/N amp/cab · S audio · K help · Q quit   │ Ready

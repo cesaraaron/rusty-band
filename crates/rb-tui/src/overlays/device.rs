@@ -1,7 +1,8 @@
 //! Audio Setup overlay (`S` / `F2`): flat selectable list of
 //! Input Device → Input Channel → Output Device with a visible cursor.
 
-use crate::overlays::{centered_rect, fit, popup};
+use crate::hit::{HitMap, HitTarget};
+use crate::overlays::{centered_rect, fit, popup, push_backdrop};
 use crate::theme::Theme;
 use ratatui::Frame;
 use ratatui::layout::Rect;
@@ -89,8 +90,11 @@ pub fn render(
     theme: &Theme,
     view: &DeviceView,
     devices: &DeviceInfo,
+    hit: &mut HitMap,
 ) {
-    let rect = centered_rect(70, 76, area);
+    let pct_x = if area.width < 110 { 94 } else { 70 };
+    let rect = centered_rect(pct_x, 76, area);
+    push_backdrop(hit, area, rect);
     let inner = popup(frame, rect, "AUDIO SETUP", theme);
     let mut lines: Vec<Line> = Vec::new();
     let active_in = devices
@@ -161,6 +165,13 @@ pub fn render(
             ),
             style,
         )));
+        let row_y = inner.y + lines.len() as u16 - 1;
+        if row_y < inner.bottom() {
+            hit.push(
+                Rect::new(inner.x, row_y, inner.width, 1),
+                HitTarget::OverlayRow(i),
+            );
+        }
     }
     lines.push(Line::from(""));
 
@@ -184,6 +195,13 @@ pub fn render(
         ),
         channel_style,
     )));
+    let channel_y = inner.y + lines.len() as u16 - 1;
+    if channel_y < inner.bottom() {
+        hit.push(
+            Rect::new(inner.x, channel_y, inner.width, 1),
+            HitTarget::OverlayRow(n_in),
+        );
+    }
     lines.push(Line::from(""));
 
     lines.push(Line::from(Span::styled(
@@ -215,12 +233,26 @@ pub fn render(
             format!(" {cursor} {check} {dot} {}", fit(name, 44)),
             style,
         )));
+        let row_y = inner.y + lines.len() as u16 - 1;
+        if row_y < inner.bottom() {
+            hit.push(
+                Rect::new(inner.x, row_y, inner.width, 1),
+                HitTarget::OverlayRow(row),
+            );
+        }
     }
     lines.push(Line::from(""));
     lines.push(Line::from(Span::styled(
         " ↑/↓ move   ←/→ input channel   Enter connect & save   r refresh   Esc close",
         Style::default().fg(theme.dim),
     )));
+    let hint_y = inner.y + lines.len() as u16 - 1;
+    if hint_y < inner.bottom() {
+        hit.push(
+            Rect::new(inner.x, hint_y, inner.width, 1),
+            HitTarget::OverlayConfirm,
+        );
+    }
     if snap.status_message.starts_with("Audio connect failed") {
         lines.push(Line::from(Span::styled(
             format!(" {}", snap.status_message),

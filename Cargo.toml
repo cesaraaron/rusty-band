@@ -35,7 +35,6 @@ hound = "3.5.1"
 image = { version = "0.25", default-features = false, features = ["png"] }
 insta = "1.48.0"
 ratatui = "0.30.2"
-ratatui-image = { version = "10", default-features = false, features = ["crossterm"] }
 resvg = "0.45"
 rtrb = "0.3.4"
 serde = { version = "1.0.228", features = ["derive"] }

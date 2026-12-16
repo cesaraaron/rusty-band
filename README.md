@@ -20,7 +20,7 @@ in UI-agnostic crates so a future GPUI or Tauri frontend can drive the exact sam
 | `crates/rb-audio` | Real-time audio I/O via `cpal`, lock-free `PlayerVoice` (`MAX_TRACKS = 8`), dry-DI `CaptureRing` + writer worker, input calibration, callback with Program/Monitor buses, `-5 dB` trim and a stereo-linked `-1 dBFS` limiter. |
 | `crates/rb-daw` | Control-thread `Session`, offline WAV/MP3/FLAC decoding, portable `.rband` project save/load, offline WAV export (same DSP as live), 7 factory presets, fidelity harness and unified `StudioController`. |
 | `crates/rb-assets` | UI-agnostic SVG templates: 7 amps, 6 cabs (+external IR), 12 pedals, with `resvg` → `DynamicImage` rasterizer and bounded LRU cache. |
-| `crates/rb-tui` | `ratatui` + `ratatui-image` interface: Studio, Rig Focus, Mixer, overlays, Rust/Slate themes, ASCII fallback, golden `insta` snapshots. |
+| `crates/rb-tui` | `ratatui` interface with custom graphics engine (Kitty direct PNG / truecolor halfblocks / ASCII), mouse hit-map, Studio, Rig Focus, Mixer, overlays, Rust/Slate themes, golden `insta` snapshots. |
 | `apps/rusty-band` | Thin CLI/TUI binary. |
 
 ### Audio architecture highlights
@@ -45,6 +45,9 @@ in UI-agnostic crates so a future GPUI or Tauri frontend can drive the exact sam
 cargo run --release -p rusty-band            # open the TUI (uses saved audio.toml, or opens Audio Setup)
 cargo run --release -p rusty-band -- --headless   # UI without audio devices
 cargo run --release -p rusty-band -- --headless --no-graphics   # guaranteed ASCII fallback
+cargo run --release -p rusty-band -- --headless --graphics=halfblocks
+cargo run --release -p rusty-band -- --headless --graphics=kitty-direct
+cargo run --example rex_gfx_probe -p rusty-band -- --graphics=auto
 cargo run --release -p rusty-band -- --help
 cargo test --workspace                       # all unit + snapshot tests
 ```
@@ -54,7 +57,8 @@ CLI options:
 | Option | Meaning |
 | :--- | :--- |
 | `--headless` | Don't open audio devices (UI still works, good for demos/tests) |
-| `--no-graphics` | Force the ASCII hardware fallback even in a Kitty-capable terminal |
+| `--graphics=<MODE>` | Hardware image backend: `auto` (safe truecolor halfblocks), `kitty-direct` (direct PNG placement, no Unicode placeholders), `halfblocks`, or `ascii` |
+| `--no-graphics` | Alias for `--graphics=ascii` |
 | `--project <PATH>` | Load a portable `.rband` project at startup |
 | `--export <PATH>` | Render the current session to a stereo 32-bit float WAV and exit |
 
@@ -68,12 +72,29 @@ default microphone. It starts headless and automatically opens the **Audio Setup
 
 ### Rex / Kitty graphics
 
-In a graphics-capable terminal (Rex/Kitty/Sixel/iTerm2), `App` initializes
-`HardwareGraphics`, rasterizes the `rb-assets` SVG for the current amp/cab with `resvg`, and
-renders it through `ratatui-image` at the exact terminal-cell rect. Amp and cab always share the
-same height and the cab keeps its real-world width (`4x12` wide, `2x12` medium, `1x10` narrow).
-In any other terminal (or with `--no-graphics`) the identical layout falls back to a clean
-Unicode hardware drawing with knobs, jewel light, speaker cones and a dynamic `SM57` marker.
+`rusty-band` ships its own graphics engine (`rb-tui/src/graphics.rs`) with three explicit modes and
+**never emits Kitty Unicode placeholders** (`U=1` / `U+10EEEE`):
+
+- `--graphics=kitty-direct`: rasterizes `rb-assets` SVGs with `resvg`, encodes PNG and places it
+  post-draw with `a=T,f=100,t=d` at exact cell coordinates. Any view change, modal, resize or state
+  change clears old placements with `a=d,d=a`. Open modals suppress images so text never overlaps.
+- `--graphics=halfblocks` (and `auto`, the safe default): converts the RGBA8 arena directly to
+  Ratatui cells using `▀` with RGB truecolor (`fg` top pixel, `bg` bottom pixel, 2× vertical
+  resolution). Zero broken glyphs, works under modals in any truecolor terminal.
+- `--graphics=ascii` / `--no-graphics`: clean Unicode hardware fallback (knobs, jewel light,
+  speaker cones, dynamic `SM57` marker) with identical layout.
+
+Amp and cab always share the same height and the cab keeps its real-world width (`4x12` wide,
+`2x12` medium, `1x10` narrow). The quick probe `cargo run --example rex_gfx_probe -p rusty-band --
+--graphics=auto` draws halfblocks vs kitty-direct side by side for 2 seconds to validate Rex.
+
+### Mouse
+
+Mouse capture is enabled while the TUI runs. Every button/tile/row is registered in a per-frame
+`HitMap`: click transport, view tabs, `[S] Audio`, `[P] Presets`, `[M] Amp`, `[N] Cab`, track
+`M/S/R`, timeline lanes (seek), pedals (bypass/select/move `◀/▶`), overlay rows and `Esc`-style
+backdrop clicks. Drag vertically on amp knobs, cab `MIC/BLEND/ROOM` strips, pedal parameter bars and
+mixer faders; drag pan/width bars horizontally; mouse wheel adjusts any knob/fader or scrolls lists.
 
 ## Keybindings
 
@@ -98,6 +119,7 @@ Unicode hardware drawing with knobs, jewel light, speaker cones and a dynamic `S
 | `P` | Preset browser (`Enter` load, `s` save current as user preset) |
 | `K` / `?` | Help overlay |
 | `S` / `F2` | Audio Setup overlay (input → channel → output; Enter connects & saves) |
+| `M` / `N` | Amp picker / Cab picker overlay (also click the Amp/Cab hardware) |
 | `Y` | Cycle Rust / Slate theme |
 | `E` | Export session mix to WAV (path prompt) |
 | `Ctrl+S` | Save current rig as user preset (name prompt) |

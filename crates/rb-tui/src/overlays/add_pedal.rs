@@ -1,6 +1,7 @@
 //! `A` — Add / toggle pedal overlay.
 
-use crate::overlays::{centered_rect, popup};
+use crate::hit::{HitMap, HitTarget};
+use crate::overlays::{centered_rect, popup, push_backdrop};
 use crate::theme::Theme;
 use ratatui::Frame;
 use ratatui::layout::Rect;
@@ -9,8 +10,16 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use rb_types::{EngineSnapshot, PedalId};
 
-pub fn render(frame: &mut Frame, area: Rect, snap: &EngineSnapshot, theme: &Theme, cursor: usize) {
-    let rect = centered_rect(56, 74, area);
+pub fn render(
+    frame: &mut Frame,
+    area: Rect,
+    snap: &EngineSnapshot,
+    theme: &Theme,
+    cursor: usize,
+    hit: &mut HitMap,
+) {
+    let rect = centered_rect(60, 78, area);
+    push_backdrop(hit, area, rect);
     let inner = popup(frame, rect, "PEDAL BOARD / ADD PEDAL", theme);
     let mut lines = Vec::new();
     lines.push(Line::from(Span::styled(
@@ -43,11 +52,25 @@ pub fn render(frame: &mut Frame, area: Rect, snap: &EngineSnapshot, theme: &Them
             Span::styled(format!("{:<8}", id.short_name()), style),
             Span::styled(pos, style),
         ]));
+        let row = inner.y + lines.len() as u16 - 1;
+        if row < inner.bottom() {
+            hit.push(
+                Rect::new(inner.x, row, inner.width, 1),
+                HitTarget::OverlayRow(i),
+            );
+        }
     }
     lines.push(Line::from(""));
     lines.push(Line::from(Span::styled(
         "↑/↓ select   Enter toggle   Esc close",
         Style::default().fg(theme.dim),
     )));
+    let y = inner.y + lines.len() as u16 - 1;
+    if y < inner.bottom() {
+        hit.push(
+            Rect::new(inner.x, y, inner.width, 1),
+            HitTarget::OverlayConfirm,
+        );
+    }
     frame.render_widget(Paragraph::new(lines).style(theme.surface()), inner);
 }

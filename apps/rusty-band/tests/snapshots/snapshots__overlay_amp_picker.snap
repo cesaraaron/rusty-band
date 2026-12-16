@@ -1,0 +1,40 @@
+---
+source: apps/rusty-band/tests/snapshots.rs
+expression: "render(&mut app, &snap, &devices)"
+---
+ rusty-band  ✦ AC/DC Back in … [⏸ PAUSE] [● REC] [↻ LOOP] 00:01.000 ♩ 120 BPM ▷ METRO [1 Studio] [2 Rig Focus] [3 Mixer]
+ IN ░░░░░░░░ -120.0dB OUT ░░░░░░░░ -120.0dB LIM   0.0dB ○                          [S] Audio [P] Presets [M] Amp [N] Cab
+ TIMELINE             ┤120                    ▼                        ┤                                               ┤
+ [DI] Guitar DI       ▂▂ ▂       ▂▂▂▂         │                                                                         
+  M   S   R   +0.0dB  ▃▃▂▂▂▂▂▂▂▁▁▃▃▂▂▂▂▂▂     │                                                                         
+                  ┌ AMP PICKER — GOLDEN ERA ─────────────────────────────────────────────────────────┐──────────────────
+ [BG] Backing — De│#    AMPLIFIER                BAND / ERA                                          │                  
+  M   S   R   -3.1│1   Marshall Plexi          1960s British crunch · EL34                           │                  
+                  │2   Marshall JCM800         1980s British high-gain · EL34                        │──────────────────
+        ┌─ MARSHAL│3   Hiwatt DR103            1970s British clean headroom · KT88                   │─────────┐        
+        │         │4   Vox AC30                1960s British chime · EL84                            │▒▒▒▒▒▒▒▒▒│        
+        │         │5   Supro Thunderbolt       1960s American blues grit · 6L6                       │▒▒▒▒▒▒▒▒▒│        
+        │         │6   Tweed Deluxe            1950s American tweed breakup · 6V6                    │O)▒▒▒▒▒▒▒│        
+        │         │7   Fender Twin Reverb      1960s American clean + reverb · 6L6                   │▒▒▒▒▒▒▒▒▒│        
+        │     ◕   │                                                                                  │▒▒▒▒▒▒▒▒▒│        
+        │    66   │Current: Marshall Plexi  ·  click / Enter applies · ↑/↓ select · Esc close        │▒▒▒▒▒▒▒▒▒│        
+        │VOL II   │                                                                                  │▒▒▒▒▒▒▒▒▒│        
+        │         │                                                                                  │O)▒▒▒▒▒▒▒│        
+        │         │                                                                                  │▒▒▒▒▒▒▒▒▒│        
+        │         │                                                                                  │▒▒▒▒▒▒▒▒▒│        
+        └─────────│                                                                                  │─────────┘        
+        VOL II    │                                                                                  │M                 
+         66%      │                                                                                  │0                 
+  Marshall Plexi /│                                                                                  │ to pick          
+ STOMPBOXES   sele│                                                                                  │                  
+                  │                                                                                  │                  
+                  │                                                                                  │                  
+                  │                                                                                  │                  
+                  │                                                                                  │                  
+                  │                                                                                  │                  
+                  └──────────────────────────────────────────────────────────────────────────────────┘                  
+                         │                    │  │                    │  │                    │                         
+                         │                    │  │                    │  │        [A]         │                         
+                         └────────────────────┘  └────────────────────┘  └────────────────────┘                         
+ TS808          DRIVE:0.12  TONE:0.58  LEVEL:0.55                                                                       
+ Space play · R rec · I import · P presets · A pedals · M/N amp/cab · S audio · K help · Q quit   │ Ready

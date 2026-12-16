@@ -2,8 +2,8 @@
 source: apps/rusty-band/tests/snapshots.rs
 expression: "render(&mut app, &snap, &devices)"
 ---
- rusty-band  ✦ AC/DC Back in B…  ⏸ PAUSE ○ REC ↻ LOOP  00:01.000  ♩ 120 BPM ▷ METRO   1 Studio   2 Rig Focus   3 Mixer  
- IN ░░░░░░ -120.0dB  OUT ░░░░░░ -120.0dB  LIM   0.0dB ○  [S] Audio                                                      
+ rusty-band  ✦ AC/DC Back in … [⏸ PAUSE] [● REC] [↻ LOOP] 00:01.000 ♩ 120 BPM ▷ METRO [1 Studio] [2 Rig Focus] [3 Mixer]
+ IN ░░░░░░░░ -120.0dB OUT ░░░░░░░░ -120.0dB LIM   0.0dB ○                          [S] Audio [P] Presets [M] Amp [N] Cab
  TIMELINE             ┤120                    ▼                        ┤                                               ┤
  [DI] Guitar DI       ▂▂ ▂       ▂▂▂▂         │                                                                         
   M   S   R   +0.0dB  ▃▃▂▂▂▂▂▂▂▁▁▃▃▂▂▂▂▂▂     │                                                                         
@@ -11,30 +11,30 @@ expression: "render(&mut app, &snap, &devices)"
  [BG] Backing — Demo…                         │                                                                         
   M   S   R   -3.1dB   ▁▁▁▁▁▁▂▂▂▂▂▂▂▂▂▂▂▂▂▁▁▁▁│ ▁▁▁▁▁▁▂▂▂▂                                                              
                       ────────────────────────│─────────────────────────────────────────────────────────────────────────
-                                              │                                                                         
-                                              │                                                                         
-                                              │                                                                         
-                      ┌ EXPORT MIX TO WAV ───────────────────────────────────────────────────────┐                      
-                      │                                                                          │                      
-                      │Destination .wav path (Esc cancel)                                        │                      
-                      │                                                                          │                      
-                      │› rusty-band-mix.wav█                                                     │                      
-                      │                                                                          │                      
-                      │Enter confirm   Esc cancel                                                │                      
-                      │                                                                          │                      
-                      │                                                                          │                      
-                      │                                                                          │                      
-                      │                                                                          │                      
-                      └──────────────────────────────────────────────────────────────────────────┘                      
-                      └────────────────────────────────────────────┘  └─────────────────────────┘                       
-  Marshall Plexi / Marshall 4x12 (GB)   [B] focus: AMP   ←/→ knob   ↑/↓ or +/- value   1 Studio · 2 Rig Focus · 3 Mixer 
- STOMPBOXES   selected: TS-808 [ON]  [ ] reorder · D bypass · A add                                                     
-┌──────────────────────┐┌──────────────────────┐┌──────────────────────┐                                                
-│●GATE                 ││●TS808                ││                      │                                                
-│ 0.1 0.4              ││ 0.1 0.6              ││                      │                                                
-│                      ││                      ││        + ADD         │                                                
-│                      ││                      ││                      │                                                
-│                      ││                      ││         [A]          │                                                
-└──────────────────────┘└──────────────────────┘└──────────────────────┘                                                
+        ┌─ MARSHALL PLEXI ──────────────────────────────────────────◉──┐  ┌ MARSHALL 4x12 ─────────────────────┐        
+        │                                                              │  │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒SM57▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│        
+        │                                                              │  │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│        
+        │             ┌ EXPORT MIX TO WAV ───────────────────────────────────────────────────────┐▒▒▒(O)▒▒▒▒▒▒▒│        
+        │             │                                                                          │▒▒▒▒▒▒▒▒▒▒▒▒▒│        
+        │     ◕       │Destination .wav path (Esc cancel)                                        │▒▒▒▒▒▒▒▒▒▒▒▒▒│        
+        │    66       │                                                                          │▒▒▒▒▒▒▒▒▒▒▒▒▒│        
+        │VOL II    VOL│› rusty-band-mix.wav█                                                     │▒▒▒▒▒▒▒▒▒▒▒▒▒│        
+        │             │                                                                          │▒▒▒(O)▒▒▒▒▒▒▒│        
+        │             │Enter confirm   Esc cancel                                                │▒▒▒▒▒▒▒▒▒▒▒▒▒│        
+        │             │                                                                          │▒▒▒▒▒▒▒▒▒▒▒▒▒│        
+        └─────────────│                                                                          │─────────────┘        
+        VOL II    VOL │                                                                          │ ROOM                 
+         66%        0%│                                                                          │ 0.10                 
+  Marshall Plexi / Mar└──────────────────────────────────────────────────────────────────────────┘/cab to pick          
+ STOMPBOXES   selected: TS-808 [ON]  click tile to bypass · [ ] reorder · D bypass · A add                              
+                         ┌────────────────────┐  ┌────────────────────┐  ┌────────────────────┐                         
+                         │●GATE               │  │●TS808              │  │                    │                         
+                         │ 0.1 0.4            │  │ 0.1 0.6            │  │                    │                         
+                         │                    │  │                    │  │                    │                         
+                         │                    │─▸│                    │─▸│       + ADD        │                         
+                         │                    │  │                    │  │                    │                         
+                         │                    │  │                    │  │                    │                         
+                         │                    │  │                    │  │        [A]         │                         
+                         └────────────────────┘  └────────────────────┘  └────────────────────┘                         
  TS808          DRIVE:0.12  TONE:0.58  LEVEL:0.55                                                                       
- Space play · R rec · I import · P presets · A pedals · T tuner · C cal · S audio · K help · Q quit   │ Ready
+ Space play · R rec · I import · P presets · A pedals · M/N amp/cab · S audio · K help · Q quit   │ Ready

@@ -14,4 +14,3 @@ rb-audio.workspace = true
 crossterm.workspace = true
 image.workspace = true
 ratatui.workspace = true
-ratatui-image.workspace = true

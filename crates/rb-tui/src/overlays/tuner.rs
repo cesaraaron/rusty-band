@@ -1,6 +1,7 @@
 //! `T` — chromatic tuner overlay with cents needle and spectrum bars.
 
-use crate::overlays::{centered_rect, popup};
+use crate::hit::HitMap;
+use crate::overlays::{centered_rect, popup, push_backdrop};
 use crate::theme::{Theme, meter_bar};
 use ratatui::Frame;
 use ratatui::layout::Rect;
@@ -9,8 +10,15 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use rb_types::EngineSnapshot;
 
-pub fn render(frame: &mut Frame, area: Rect, snap: &EngineSnapshot, theme: &Theme) {
+pub fn render(
+    frame: &mut Frame,
+    area: Rect,
+    snap: &EngineSnapshot,
+    theme: &Theme,
+    hit: &mut HitMap,
+) {
     let rect = centered_rect(60, 66, area);
+    push_backdrop(hit, area, rect);
     let inner = popup(frame, rect, "TUNER", theme);
     let t = &snap.tuner;
     let mut lines = Vec::new();

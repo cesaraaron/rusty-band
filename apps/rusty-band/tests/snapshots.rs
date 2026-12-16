@@ -8,6 +8,7 @@ use rb_daw::StudioController;
 use rb_daw::session::TrackData;
 use rb_tui::app::{App, Overlay};
 use rb_tui::overlays::prompt::PromptKind;
+use rb_tui::{GraphicsMode, HardwareGraphics};
 
 const W: u16 = 120;
 const H: u16 = 36;
@@ -179,4 +180,107 @@ fn prompt_overlay_snapshot() {
     app.prompt_text = "rusty-band-mix.wav".into();
     let snap = normalized_snap(&mut ctrl);
     insta::assert_snapshot!("overlay_prompt", render(&mut app, &snap, &devices));
+}
+
+#[test]
+fn amp_picker_overlay_snapshot() {
+    let (mut ctrl, devices) = demo();
+    let mut app = App::new();
+    app.overlay = Some(Overlay::AmpPicker);
+    app.amp_cursor = 1;
+    let snap = normalized_snap(&mut ctrl);
+    insta::assert_snapshot!("overlay_amp_picker", render(&mut app, &snap, &devices));
+}
+
+#[test]
+fn cab_picker_overlay_snapshot() {
+    let (mut ctrl, devices) = demo();
+    let mut app = App::new();
+    app.overlay = Some(Overlay::CabPicker);
+    app.cab_cursor = 2;
+    let snap = normalized_snap(&mut ctrl);
+    insta::assert_snapshot!("overlay_cab_picker", render(&mut app, &snap, &devices));
+}
+
+#[test]
+fn all_views_at_80x24_keep_tabs_and_audio_visible_without_placeholders() {
+    for view in [
+        rb_types::ViewId::Studio,
+        rb_types::ViewId::RigFocus,
+        rb_types::ViewId::Mixer,
+    ] {
+        let (mut ctrl, devices) = demo();
+        let mut app = App::new();
+        app.view = view;
+        let snap = normalized_snap(&mut ctrl);
+        let backend = TestBackend::new(80, 24);
+        let mut term = Terminal::new(backend).unwrap();
+        term.draw(|f| app.draw(f, &snap, &devices)).unwrap();
+        let buf = term.backend().buffer().clone();
+        let mut text = String::new();
+        for y in 0..24 {
+            for x in 0..80 {
+                let sym = buf[(x, y)].symbol();
+                assert!(
+                    !sym.contains('\u{10EEEE}'),
+                    "placeholder glyph leaked in {view:?}"
+                );
+                text.push_str(sym);
+            }
+            text.push('\n');
+        }
+        assert!(text.contains("[1 Studio]"), "{view:?} missing tab 1");
+        assert!(text.contains("[2 Rig Focus]"), "{view:?} missing tab 2");
+        assert!(text.contains("[3 Mixer]"), "{view:?} missing tab 3");
+        assert!(text.contains("[S] Audio"), "{view:?} missing audio button");
+    }
+}
+
+#[test]
+fn halfblocks_graphics_draws_truecolor_cells_without_placeholder_glyphs() {
+    let (mut ctrl, devices) = demo();
+    let mut app = App::new();
+    app.graphics = HardwareGraphics::from_mode(GraphicsMode::Halfblocks);
+    let snap = normalized_snap(&mut ctrl);
+    let backend = TestBackend::new(W, H);
+    let mut term = Terminal::new(backend).unwrap();
+    term.draw(|f| app.draw(f, &snap, &devices)).unwrap();
+    let buf = term.backend().buffer();
+    let mut blocks = 0usize;
+    for y in 0..H {
+        for x in 0..W {
+            let sym = buf[(x, y)].symbol();
+            assert!(!sym.contains('\u{10EEEE}'));
+            if sym == "▀" {
+                blocks += 1;
+            }
+        }
+    }
+    assert!(
+        blocks > 100,
+        "expected halfblocks hardware cells, got {blocks}"
+    );
+}
+
+#[test]
+fn kitty_direct_flushes_direct_placements_and_clears_when_modal_opens() {
+    let (mut ctrl, devices) = demo();
+    let mut app = App::new();
+    app.graphics = HardwareGraphics::from_mode(GraphicsMode::KittyDirect);
+    let snap = normalized_snap(&mut ctrl);
+    let backend = TestBackend::new(W, H);
+    let mut term = Terminal::new(backend).unwrap();
+    term.draw(|f| app.draw(f, &snap, &devices)).unwrap();
+    let mut out = Vec::new();
+    app.flush_graphics(&mut out).unwrap();
+    let text = String::from_utf8_lossy(&out);
+    assert!(text.contains("\x1b_Ga=T,f=100,t=d,i="));
+    assert!(!text.contains('\u{10EEEE}'));
+    // Opening a modal suppresses Kitty images and clears placements post-draw.
+    app.overlay = Some(Overlay::Presets);
+    let snap = normalized_snap(&mut ctrl);
+    term.draw(|f| app.draw(f, &snap, &devices)).unwrap();
+    let mut clear = Vec::new();
+    app.flush_graphics(&mut clear).unwrap();
+    assert_eq!(String::from_utf8_lossy(&clear), "\x1b_Ga=d,d=a,q=2\x1b\\");
 }

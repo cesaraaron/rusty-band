@@ -1,6 +1,7 @@
 //! Single-line text prompt overlay (preset name, import path, export path).
 
-use crate::overlays::{centered_rect, popup};
+use crate::hit::HitMap;
+use crate::overlays::{centered_rect, popup, push_backdrop};
 use crate::theme::Theme;
 use ratatui::Frame;
 use ratatui::layout::Rect;
@@ -33,8 +34,16 @@ impl PromptKind {
     }
 }
 
-pub fn render(frame: &mut Frame, area: Rect, theme: &Theme, kind: PromptKind, text: &str) {
+pub fn render(
+    frame: &mut Frame,
+    area: Rect,
+    theme: &Theme,
+    kind: PromptKind,
+    text: &str,
+    hit: &mut HitMap,
+) {
     let rect = centered_rect(64, 34, area);
+    push_backdrop(hit, area, rect);
     let inner = popup(frame, rect, kind.title(), theme);
     let lines = vec![
         Line::from(""),

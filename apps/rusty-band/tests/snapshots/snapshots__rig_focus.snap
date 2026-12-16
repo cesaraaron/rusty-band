@@ -2,22 +2,22 @@
 source: apps/rusty-band/tests/snapshots.rs
 expression: rendered
 ---
- rusty-band  ✦ AC/DC Back in B…  ⏸ PAUSE ○ REC ↻ LOOP  00:01.000  ♩ 120 BPM ▷ METRO   1 Studio   2 Rig Focus   3 Mixer  
- IN ░░░░░░ -120.0dB  OUT ░░░░░░ -120.0dB  LIM   0.0dB ○  [S] Audio                                                      
- RIG FOCUS — SIGNAL FLOW                          [ ] move pedal  D bypass  ←/→ stage  B Amp/Cab  +/- adjust  Esc close 
-  GUITAR IN ▸ Pre(6) ▸ AMP→CAB ▸ Post(6) ▸ OUT                                                                          
-  ● GATE          ○ WAH           ○ COMP          ○ FUZZ          ● TS808         ○ BOOST        ▸AMP                   
-  CAB             ○ PHASER        ○ FLANGER       ○ CHORUS        ○ ROTARY        ○ DELAY         ○ REVERB              
+ rusty-band  ✦ AC/DC Back in … [⏸ PAUSE] [● REC] [↻ LOOP] 00:01.000 ♩ 120 BPM ▷ METRO [1 Studio] [2 Rig Focus] [3 Mixer]
+ IN ░░░░░░░░ -120.0dB OUT ░░░░░░░░ -120.0dB LIM   0.0dB ○                          [S] Audio [P] Presets [M] Amp [N] Cab
+ RIG FOCUS — SIGNAL FLOW                                                click [◀]/[▶] move · body bypass · amp/cab pick 
+                                ┌────────────┐ ┌────────────┐ ┌─────────────┐ ┌───────┐                                 
+                                │[◀] [▶]     │ │[◀] [▶]     │ │AMP → PLEXI  │ │       │                                 
+                                │● GATE      │ │● TS808     │ │CAB · MARSHA…│ │       │                                 
+                            IN ▸│p1 0.08     │▸│p1 0.12     │▸│[M]amp/[N]cab│▸│ + ADD │▸OUT                             
+                                │            │ │            │ │             │ │       │                                 
+                                └────────────┘ └────────────┘ └─────────────┘ └───────┘                                 
   Marshall Plexi · PLEXI                                                                                                
-                                                                                                                        
    ┌─ MARSHALL PLEXI ──────────────────────────────────────────────◉──┐  ┌ MARSHALL 4x12 ───────────────────────────┐   
    │                                                                  │  │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒SM57▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│   
    │                                                                  │  │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│   
    │                                                                  │  │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│   
    │                                                                  │  │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│   
-   │                                                                  │  │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│   
    │                                                                  │  │▒▒▒▒▒▒▒▒▒(O)▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒(O)▒▒▒▒▒▒▒▒▒│   
-   │                                                                  │  │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│   
    │                                                                  │  │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│   
    │                                                                  │  │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│   
    │                                                                  │  │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│   
@@ -26,15 +26,15 @@ expression: rendered
    │VOL II     VOL I      BASS       MID        TREBLE     PRESENCE   │  │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│   
    │                                                                  │  │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│   
    │                                                                  │  │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│   
-   │                                                                  │  │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│   
    │                                                                  │  │▒▒▒▒▒▒▒▒▒(O)▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒(O)▒▒▒▒▒▒▒▒▒│   
    │                                                                  │  │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│   
    │                                                                  │  │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│   
    │                                                                  │  │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│   
    │                                                                  │  │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│   
-   │ PLEXI  ·  6 knobs                                                │  │▒MIC 0.54 BLEND 0.20 ROOM 0.10▒▒▒▒▒▒▒▒▒▒▒▒│   
    └──────────────────────────────────────────────────────────────────┘  └──────────────────────────────────────────┘   
-  PLEXI VOL II  [███████████░░░░░]  66%   ←/→ knob   +/- value                                                          
+   VOL II     VOL I      BASS        MID        TREBLE     PRESENCE      MIC           BLEND          ROOM              
+    66%         0%        38%         64%        60%        52%          0.54          0.20           0.10              
+  PLEXI VOL II  [███████████░░░░░]  66%   drag knobs · ←/→ knob                                                         
   VOL II: 66  VOL I:  0  BASS: 38  MID: 64  TREBLE: 60  PRESENCE: 52                                                    
                                                                                                                         
- [ ] reorder · D bypass · ←/→ stage · ↑/↓ param · +/- value · B focus · S audio · K help · Q quit   │ Ready
+ click ◀/▶ · D bypass · ←/→ stage · drag params/knobs · M/N amp/cab · S audio · K help   │ Ready

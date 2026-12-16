@@ -2,39 +2,39 @@
 source: apps/rusty-band/tests/snapshots.rs
 expression: "render(&mut app, &snap, &devices)"
 ---
- rusty-band  ✦ AC/DC Back in B…  ⏸ PAUSE ○ REC ↻ LOOP  00:01.000  ♩ 120 BPM ▷ METRO   1 Studio   2 Rig Focus   3 Mixer  
- IN ░░░░░░ -120.0dB  OUT ░░░░░░ -120.0dB  LIM   0.0dB ○  [S] Audio                                                      
- TIMELINE             ┤120                    ▼                        ┤                                               ┤
- [DI] Guitar DI     ┌ HELP — KEYBINDINGS ──────────────────────────────────────────────────────────┐                    
-  M   S   R   +0.0dB│ 1 / 2 / 3  Studio / Rig Focus / Mixer                                        │                    
-                    │ Tab        Cycle views                                                       │────────────────────
- [BG] Backing — Demo│ Space      Play / Pause                                                      │                    
-  M   S   R   -3.1dB│ R          Record arm/toggle take                                            │                    
-                    │ L          Loop toggle                                                       │────────────────────
-                    │ I          Import backing track (WAV/MP3/FLAC)                               │                    
-                    │ M / S      Mute / Solo selected track                                        │                    
-                    │ [ / ]      Move selected pedal stage in chain                                │                    
-                    │ D          Toggle bypass selected stage                                      │                    
-                    │ A          Add / toggle pedal overlay                                        │                    
-                    │ T          Tuner overlay                                                     │                    
-                    │ C          Input calibration overlay                                         │                    
-                    │ P          Preset browser                                                    │                    
-                    │ B          Toggle Amp/Cab hardware focus                                     │                    
-                    │ ← → ↑ ↓    Select stage / knob / knob value                                  │                    
-                    │ + / -      Adjust selected control / fader / pan                             │                    
-                    │ S / F2     Audio Setup (input → channel → output)                            │                    
-                    │ Y          Cycle theme Rust / Slate                                          │                    
-                    │ E          Export current session to WAV                                     │                    
-                    │ Ctrl+S     Save preset as… (name prompt)                                     │                    
-                    │ Q / Ctrl+C Quit                                                              │                    
-  Marshall Plexi / M│ Esc        Close overlay / cancel prompt                                     │Rig Focus · 3 Mixer 
- STOMPBOXES   select│↑/↓ scroll   Esc close                                                        │                    
-┌───────────────────│                                                                              │                    
-│●GATE              │                                                                              │                    
-│ 0.1 0.4           │                                                                              │                    
-│                   │                                                                              │                    
-│                   │                                                                              │                    
-│                   └──────────────────────────────────────────────────────────────────────────────┘                    
-└──────────────────────┘└──────────────────────┘└──────────────────────┘                                                
+ rusty-band  ✦ AC/DC Back in … [⏸ PAUSE] [● REC] [↻ LOOP] 00:01.000 ♩ 120 BPM ▷ METRO [1 Studio] [2 Rig Focus] [3 Mixer]
+ IN ░░░░░░░░ -120.0dB OUT ░░░░░░░░ -120.0dB LIM   0.0dB ○                          [S] Audio [P] Presets [M] Amp [N] Cab
+ TIMELINE        ┌ HELP — KEYBINDINGS ────────────────────────────────────────────────────────────────┐                ┤
+ [DI] Guitar DI  │ 1 / 2 / 3  Studio / Rig Focus / Mixer                                              │                 
+  M   S   R   +0.│ Tab        Cycle views                                                             │                 
+                 │ Space      Play / Pause                                                            │─────────────────
+ [BG] Backing — D│ R          Record arm/toggle take                                                  │                 
+  M   S   R   -3.│ L          Loop toggle                                                             │                 
+                 │ I          Import backing track (WAV/MP3/FLAC)                                     │─────────────────
+        ┌─ MARSHA│ M / S      Mute / Solo selected track                                              │────────┐        
+        │        │ [ / ]      Move selected pedal stage in chain                                      │▒▒▒▒▒▒▒▒│        
+        │        │ D          Toggle bypass selected stage                                            │▒▒▒▒▒▒▒▒│        
+        │        │ A          Add / toggle pedal overlay                                              │)▒▒▒▒▒▒▒│        
+        │        │ T          Tuner overlay                                                           │▒▒▒▒▒▒▒▒│        
+        │     ◕  │ C          Input calibration overlay                                               │▒▒▒▒▒▒▒▒│        
+        │    66  │ P          Preset browser                                                          │▒▒▒▒▒▒▒▒│        
+        │VOL II  │ B          Toggle Amp/Cab hardware focus                                           │▒▒▒▒▒▒▒▒│        
+        │        │ ← → ↑ ↓    Select stage / knob / knob value                                        │)▒▒▒▒▒▒▒│        
+        │        │ + / -      Adjust selected control / fader / pan                                   │▒▒▒▒▒▒▒▒│        
+        │        │ S / F2     Audio Setup (input → channel → output)                                  │▒▒▒▒▒▒▒▒│        
+        └────────│ M / N      Amp picker / Cab picker                                                 │────────┘        
+        VOL II   │ Mouse      Click buttons/pedals/rows · drag knobs & faders · wheel scroll          │                 
+         66%     │ Y          Cycle theme Rust / Slate                                                │                 
+  Marshall Plexi │ E          Export current session to WAV                                           │to pick          
+ STOMPBOXES   sel│ Ctrl+S     Save preset as… (name prompt)                                           │                 
+                 │ Q / Ctrl+C Quit                                                                    │                 
+                 │ Esc        Close overlay / cancel prompt                                           │                 
+                 │↑/↓ scroll   Esc close                                                              │                 
+                 │                                                                                    │                 
+                 │                                                                                    │                 
+                 │                                                                                    │                 
+                 │                                                                                    │                 
+                 │                                                                                    │                 
+                 └────────────────────────────────────────────────────────────────────────────────────┘                 
  TS808          DRIVE:0.12  TONE:0.58  LEVEL:0.55                                                                       
- Space play · R rec · I import · P presets · A pedals · T tuner · C cal · S audio · K help · Q quit   │ Ready
+ Space play · R rec · I import · P presets · A pedals · M/N amp/cab · S audio · K help · Q quit   │ Ready

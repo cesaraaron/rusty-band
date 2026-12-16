@@ -1,6 +1,7 @@
 //! `K` / `?` — keybinding help overlay.
 
-use crate::overlays::{centered_rect, popup};
+use crate::hit::HitMap;
+use crate::overlays::{centered_rect, popup, push_backdrop};
 use crate::theme::Theme;
 use ratatui::Frame;
 use ratatui::layout::Rect;
@@ -26,6 +27,11 @@ pub const HELP_LINES: &[(&str, &str)] = &[
     ("← → ↑ ↓", "Select stage / knob / knob value"),
     ("+ / -", "Adjust selected control / fader / pan"),
     ("S / F2", "Audio Setup (input → channel → output)"),
+    ("M / N", "Amp picker / Cab picker"),
+    (
+        "Mouse",
+        "Click buttons/pedals/rows · drag knobs & faders · wheel scroll",
+    ),
     ("Y", "Cycle theme Rust / Slate"),
     ("E", "Export current session to WAV"),
     ("Ctrl+S", "Save preset as… (name prompt)"),
@@ -33,8 +39,10 @@ pub const HELP_LINES: &[(&str, &str)] = &[
     ("Esc", "Close overlay / cancel prompt"),
 ];
 
-pub fn render(frame: &mut Frame, area: Rect, theme: &Theme, scroll: usize) {
-    let rect = centered_rect(66, 84, area);
+pub fn render(frame: &mut Frame, area: Rect, theme: &Theme, scroll: usize, hit: &mut HitMap) {
+    let pct_x = if area.width < 110 { 94 } else { 72 };
+    let rect = centered_rect(pct_x, 88, area);
+    push_backdrop(hit, area, rect);
     let inner = popup(frame, rect, "HELP — KEYBINDINGS", theme);
     let mut lines: Vec<Line> = Vec::new();
     let max_rows = inner.height.saturating_sub(2) as usize;

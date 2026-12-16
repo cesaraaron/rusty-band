@@ -1,9 +1,10 @@
 # rusty-band — UI Spec v3 (*Hardware-IS-the-Panel*)
 
 Approved visual reference: [`rusty-band-mockup.html`](rusty-band-mockup.html).
-The TUI is implemented with `ratatui` + `ratatui-image`. In Rex/Kitty the hardware
-is drawn from `rb-assets` SVGs rasterized via `resvg`; terminals without graphics
-get a clean Unicode/ASCII hardware fallback with identical layout and information.
+The TUI is implemented with `ratatui` plus a custom graphics engine (`graphics.rs`):
+Kitty direct PNG placement (no Unicode placeholders), truecolor halfblocks, or a clean
+Unicode/ASCII fallback. All views/overlays register clickable and draggable hit regions
+(`hit.rs`) for mouse interaction.
 
 ## Design principles
 
@@ -84,9 +85,13 @@ get a clean Unicode/ASCII hardware fallback with identical layout and informatio
 | `T` | Tuner: chromatic note, cents needle, spectrum bars (from dry input) |
 | `C` | Input Calibration: pickup class, trim dB, live peak, start/stop measure |
 | `S` / `F2` | Audio Setup: input device → input channel → output device (`Enter` connects & saves to `audio.toml`) |
+| `M` | Amp Picker modal (click row / Enter applies) |
+| `N` | Cab Picker modal (click row / Enter applies) |
 | `A` | Add / toggle pedal on the board |
+| `M` | Amp picker (7 golden-era amps → `SetAmp`) |
+| `N` | Cab picker (6 golden-era cabs → `SetCab`) |
 | `K` or `?` | Help: full keymap |
-| `Esc` | Close overlay |
+| `Esc` | Close overlay (or click outside the modal) |
 
 ## Keybindings (global)
 

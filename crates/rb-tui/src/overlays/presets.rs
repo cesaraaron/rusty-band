@@ -1,6 +1,7 @@
 //! `P` — Preset browser overlay.
 
-use crate::overlays::{centered_rect, fit, popup};
+use crate::hit::{HitMap, HitTarget};
+use crate::overlays::{centered_rect, fit, popup, push_backdrop};
 use crate::theme::Theme;
 use ratatui::Frame;
 use ratatui::layout::Rect;
@@ -9,8 +10,17 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use rb_types::EngineSnapshot;
 
-pub fn render(frame: &mut Frame, area: Rect, snap: &EngineSnapshot, theme: &Theme, cursor: usize) {
-    let rect = centered_rect(64, 72, area);
+pub fn render(
+    frame: &mut Frame,
+    area: Rect,
+    snap: &EngineSnapshot,
+    theme: &Theme,
+    cursor: usize,
+    hit: &mut HitMap,
+) {
+    let pct_x = if area.width < 110 { 86 } else { 64 };
+    let rect = centered_rect(pct_x, 72, area);
+    push_backdrop(hit, area, rect);
     let inner = popup(frame, rect, "PRESET BROWSER", theme);
     let mut lines: Vec<Line> = Vec::new();
     let total = snap.preset_names.len();
@@ -40,6 +50,13 @@ pub fn render(frame: &mut Frame, area: Rect, snap: &EngineSnapshot, theme: &Them
                 },
             ),
         ]));
+        let row = inner.y + lines.len() as u16 - 1;
+        if row < inner.bottom() {
+            hit.push(
+                Rect::new(inner.x, row, inner.width, 1),
+                HitTarget::OverlayRow(i),
+            );
+        }
     }
     if total == 0 {
         lines.push(Line::from("No presets found"));

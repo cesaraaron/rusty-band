@@ -1,6 +1,7 @@
 //! `C` — Input Calibration overlay.
 
-use crate::overlays::{centered_rect, popup};
+use crate::hit::{HitMap, HitTarget};
+use crate::overlays::{centered_rect, popup, push_backdrop};
 use crate::theme::{Theme, meter_bar};
 use ratatui::Frame;
 use ratatui::layout::Rect;
@@ -9,8 +10,15 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use rb_types::EngineSnapshot;
 
-pub fn render(frame: &mut Frame, area: Rect, snap: &EngineSnapshot, theme: &Theme) {
+pub fn render(
+    frame: &mut Frame,
+    area: Rect,
+    snap: &EngineSnapshot,
+    theme: &Theme,
+    hit: &mut HitMap,
+) {
     let rect = centered_rect(62, 62, area);
+    push_backdrop(hit, area, rect);
     let inner = popup(frame, rect, "INPUT CALIBRATION", theme);
     let c = &snap.calibration;
     let mut lines = Vec::new();
@@ -56,6 +64,13 @@ pub fn render(frame: &mut Frame, area: Rect, snap: &EngineSnapshot, theme: &Them
         "p pickup   m start/stop measure   t trim -/+   Enter save   Esc close",
         Style::default().fg(theme.dim),
     )));
+    let y = inner.y + lines.len() as u16 - 1;
+    if y < inner.bottom() {
+        hit.push(
+            Rect::new(inner.x, y, inner.width, 1),
+            HitTarget::OverlayConfirm,
+        );
+    }
     let _ = meter_bar;
     frame.render_widget(Paragraph::new(lines).style(theme.surface()), inner);
 }

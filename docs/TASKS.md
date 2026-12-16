@@ -55,3 +55,12 @@ Update checkboxes only after the gate for that wave passes:
 - [x] T4.1 Offline fidelity harness for 7 presets (finite, DC < -60 dB, TP <= -1.0 dBFS, 0.0 dB limiter GR with -6 dBFS backing)
 - [x] T4.2 Real-time benchmark (64-sample block @ 48 kHz, < 20% CPU target in release)
 - [x] T4.3 `cargo fmt --check`, clippy clean, `README.md` with Rex usage + keybindings.
+
+## Ola 5 — Rescate TUI Opción A (rb-tui + rusty-band binary)
+
+- [x] T5.1 `graphics.rs`: `--graphics=auto|kitty-direct|halfblocks|ascii`; remove `ratatui-image`; no `U+10EEEE` placeholders; direct PNG placement + post-draw clear; halfblocks 2x truecolor; `examples/rex_gfx_probe.rs`.
+- [x] T5.2 `hit.rs`: per-frame `HitMap` (`HitTarget` + last-wins `hit_test`) covering transport, tracks, timeline, hardware knobs/cab controls, pedals, mixer rails/bars, overlay rows/confirm/backdrop.
+- [x] T5.3 `overlays/{amp_picker,cab_picker}.rs` + clickable rows in Presets/AddPedal/Device; `M`/`N` shortcuts, `SetAmp`/`SetCab` wired.
+- [x] T5.4 Mouse engine in `app.rs`/`mouse.rs` + `EnableMouseCapture`/`DisableMouseCapture`; clicks, vertical drags (`Δy*0.02`), horizontal bars, wheel; responsive top bar (tabs + `[S] Audio` always visible from 80 cols).
+- [x] T5.5 Redesigned Studio (compact timeline, hardware + integrated control strips, active-only connected pedal rail), Rig Focus (clickable `[◀]/[▶]`, AMP→CAB block, param bar), Mixer (16–20 col centered strips, draggable faders, L/R VU, pan, GR/width).
+- [x] T5.6 Gates: fmt, clippy `-D warnings`, workspace tests, new AmpPicker/CabPicker + view snapshots, live Rex verification.
